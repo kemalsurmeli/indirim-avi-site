@@ -1,4 +1,5 @@
 import yaml from "./vendor/js-yaml.mjs";
+import { STORE_GROUPS } from "./stores.js";
 
 // Ürün listesi ve fiyatların durduğu gizli depo
 const DATA_REPO = "kemalsurmeli/indirim-avi";
@@ -17,7 +18,10 @@ const state = {
   durum: { urunler: {}, kuponlar: {} },
   tab: "urunler",
   addMode: "urun",
+  storeEdit: false,
+  hiddenStores: new Set(JSON.parse(localStorage.getItem("indirim-avi-gizli") || "[]")),
 };
+const TABS = ["urunler", "magazalar", "kuponlar", "ayarlar"];
 
 /* ---------- yardımcılar ---------- */
 const tl = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 });
@@ -155,7 +159,7 @@ function scheduleReload() {
 function show(tab) {
   state.tab = tab;
   $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
-  for (const t of ["urunler", "kuponlar", "ayarlar"]) $(`#tab-${t}`).hidden = t !== tab;
+  for (const t of TABS) $(`#tab-${t}`).hidden = t !== tab;
   $(".fab").hidden = tab !== "urunler";
 }
 
@@ -370,6 +374,69 @@ function openDetail(url) {
   drawChart(root, v.hist);
 }
 
+/* ---------- mağazalar ---------- */
+const storeLogo = (url) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(url))}&sz=128`;
+
+function renderStores() {
+  const editing = state.storeEdit;
+  const q = $("#store-search").value.trim().toLocaleLowerCase("tr");
+  const hidden = state.hiddenStores;
+  const total = STORE_GROUPS.reduce((n, g) => n + g.stores.length, 0);
+  const visibleCount = STORE_GROUPS.reduce((n, g) => n + g.stores.filter(([, u]) => !hidden.has(u)).length, 0);
+  $("#stores-sub").textContent = editing
+    ? "Görmek istemediğin mağazaların tikini kaldır, sonra Bitti'ye bas."
+    : `Logoya ya da adına bas, mağazaya git. ${visibleCount}/${total} mağaza gösteriliyor.`;
+  $("#stores-edit").innerHTML = editing
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Bitti`
+    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Düzenle`;
+  $("#stores-edit").classList.toggle("btn-primary", editing);
+  $("#stores-edit").classList.toggle("btn-ghost", !editing);
+  $("#stores-all").hidden = !editing;
+  $("#stores-all").textContent = hidden.size ? "Tümünü seç" : "Hiçbirini seçme";
+  $("#stores").classList.toggle("editing", editing);
+
+  const html = STORE_GROUPS.map((g) => {
+    let list = g.stores.filter(([name, url]) => editing || !hidden.has(url));
+    if (q) list = list.filter(([name, url]) => (name + " " + url).toLocaleLowerCase("tr").includes(q));
+    if (!list.length) return "";
+    const on = g.stores.filter(([, u]) => !hidden.has(u)).length;
+    const tiles = list.map(([name, url]) => {
+      const inner = `<span class="store-logo"><img src="${storeLogo(url)}" alt="" loading="lazy"
+          onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'letter',textContent:'${esc(name[0])}'}))"></span>
+        <span class="store-name">${esc(name)}</span>`;
+      return editing
+        ? `<label class="store${hidden.has(url) ? " off" : ""}"><input type="checkbox" data-store="${esc(url)}" ${hidden.has(url) ? "" : "checked"} aria-label="${esc(name)}">${inner}</label>`
+        : `<a class="store" href="${esc(url)}" target="_blank" rel="noopener">${inner}</a>`;
+    }).join("");
+    return `<div class="store-group"><h3>${esc(g.title)}${editing ? `<span class="count">${on}/${g.stores.length}</span>` : ""}</h3><div class="stores-grid">${tiles}</div></div>`;
+  }).join("");
+  $("#stores").innerHTML = html || `<div class="empty"><p>${q ? "Bu isimde mağaza yok." : "Tüm mağazaları gizledin. Düzenle'ye basıp istediklerini seçebilirsin."}</p></div>`;
+}
+
+function syncHiddenFromConfig() {
+  if (state.storeEdit) return;
+  const list = state.config?.gizli_magazalar;
+  if (Array.isArray(list)) {
+    state.hiddenStores = new Set(list);
+    localStorage.setItem("indirim-avi-gizli", JSON.stringify(list));
+  }
+}
+
+async function finishStoreEdit() {
+  state.storeEdit = false;
+  const list = [...state.hiddenStores];
+  localStorage.setItem("indirim-avi-gizli", JSON.stringify(list));
+  renderStores();
+  const before = JSON.stringify((state.config.gizli_magazalar || []).slice().sort());
+  if (before === JSON.stringify(list.slice().sort())) return;
+  await guarded(async () => {
+    await saveConfig("Mağaza listesi güncellendi", (cfg) => {
+      if (list.length) cfg.gizli_magazalar = list; else delete cfg.gizli_magazalar;
+    });
+    toast("Mağaza listen kaydedildi.");
+  });
+}
+
 /* ---------- kuponlar ---------- */
 function renderCoupons() {
   const pages = state.config.kupon_sayfalari;
@@ -501,7 +568,9 @@ async function guarded(fn) {
 }
 
 function render() {
+  syncHiddenFromConfig();
   renderProducts();
+  renderStores();
   renderCoupons();
   renderSettings();
 }
@@ -524,7 +593,7 @@ function showSetup() {
   $(".tabs").hidden = true;
   $("#refresh-btn").hidden = true;
   $(".fab").hidden = true;
-  for (const t of ["urunler", "kuponlar", "ayarlar"]) $(`#tab-${t}`).hidden = true;
+  for (const t of TABS) $(`#tab-${t}`).hidden = true;
   const owner = DATA_REPO.split("/")[0];
   const p = new URLSearchParams({
     name: "İndirim Avı sitesi",
@@ -578,6 +647,19 @@ function bind() {
   $$(".tabs button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
   $$("[data-open-add]").forEach((b) => (b.onclick = () => openAdd()));
   $("#add-coupon-btn").onclick = () => openAdd({ mode: "kupon" });
+  $("#store-search").oninput = renderStores;
+  $("#stores-edit").onclick = () => { if (state.storeEdit) finishStoreEdit(); else { state.storeEdit = true; renderStores(); } };
+  $("#stores-all").onclick = () => {
+    if (state.hiddenStores.size) state.hiddenStores.clear();
+    else STORE_GROUPS.forEach((g) => g.stores.forEach(([, u]) => state.hiddenStores.add(u)));
+    renderStores();
+  };
+  $("#stores").addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-store]");
+    if (!cb) return;
+    if (cb.checked) state.hiddenStores.delete(cb.dataset.store); else state.hiddenStores.add(cb.dataset.store);
+    renderStores();
+  });
   $("#install-btn").onclick = install;
   $("#install-btn-2").onclick = install;
   $("#refresh-btn").onclick = () => runCheck();

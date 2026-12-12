@@ -35,6 +35,8 @@
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="urunler" aria-selected="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Ürünler</button>
+    <button role="tab" data-tab="magazalar" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5"/></svg>Mağazalar</button>
     <button role="tab" data-tab="kuponlar" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z M10 5v14"/></svg>Kuponlar</button>
     <button role="tab" data-tab="ayarlar" aria-selected="false">
@@ -84,6 +86,23 @@
         <p>Bir ürün linki ekle, fiyatını senin yerine takip edelim.</p>
         <button class="btn btn-primary" data-open-add>Ürün ekle</button>
       </div>
+    </section>
+
+    <!-- Mağazalar -->
+    <section id="tab-magazalar" class="panel" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Mağazalar</h2>
+          <p class="muted" id="stores-sub">Logoya bas, mağazaya git.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost" id="stores-all" hidden>Tümünü seç</button>
+          <button class="btn btn-ghost" id="stores-edit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Düzenle</button>
+        </div>
+      </div>
+      <input id="store-search" type="search" placeholder="Mağaza ara…" aria-label="Mağaza ara" class="store-search">
+      <div id="stores"></div>
     </section>
 
     <!-- Kuponlar -->
