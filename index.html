@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>İndirim Avı</title>
+  <meta name="description" content="Takip ettiğin ürünlerin fiyatı düşünce ve yeni kupon çıkınca haber veren uygulama.">
+  <meta name="theme-color" content="#E8552B">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="İndirim Avı">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="36" height="36">
+      <span>İndirim Avı</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="install-btn" class="btn btn-ghost" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg>
+        Telefona indir
+      </button>
+      <button id="refresh-btn" class="btn btn-ghost" title="Şimdi kontrol et">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+        <span class="hide-sm">Şimdi kontrol et</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="urunler" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Ürünler</button>
+    <button role="tab" data-tab="kuponlar" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z M10 5v14"/></svg>Kuponlar</button>
+    <button role="tab" data-tab="ayarlar" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M4.9 19.1l2.1-2.1m10-10 2.1-2.1"/></svg>Ayarlar</button>
+  </nav>
+
+  <main>
+    <!-- Kurulum (token yokken) -->
+    <section id="setup" class="panel" hidden>
+      <div class="hero">
+        <h1>Fiyatlar düşünce<br><em>ilk sen</em> duy.</h1>
+        <p>İndirim Avı takip ettiğin ürünlere her 3 saatte bir bakar. Fiyat düşünce ya da yeni kupon çıkınca Telegram'dan haber verir.</p>
+      </div>
+      <div class="card setup-card">
+        <h2>Bir kerelik bağlantı</h2>
+        <p>Site, ürün listeni gizli GitHub deponda tutar. Okuyup yazabilmesi için bir erişim anahtarı gerekiyor. Anahtar sadece bu cihazda saklanır.</p>
+        <ol class="steps">
+          <li><a id="token-link" target="_blank" rel="noopener">Anahtar oluşturma sayfasını aç</a>.</li>
+          <li><b>Repository access</b> bölümünde <b>Only select repositories</b> seçip <code>indirim-avi</code> deposunu seç.</li>
+          <li><b>Permissions</b> bölümünde <b>Contents</b> ve <b>Actions</b> için <b>Read and write</b> seç.</li>
+          <li>En alttaki <b>Generate token</b> düğmesine bas, çıkan anahtarı kopyalayıp aşağıya yapıştır.</li>
+        </ol>
+        <form id="token-form" class="row">
+          <input id="token-input" type="password" placeholder="github_pat_..." autocomplete="off" required>
+          <button class="btn btn-primary" type="submit">Bağlan</button>
+        </form>
+        <p id="token-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <!-- Ürünler -->
+    <section id="tab-urunler" class="panel" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Ürün ara…" aria-label="Ürün ara">
+        <select id="sort" aria-label="Sırala">
+          <option value="degisim">En çok düşen</option>
+          <option value="yeni">Son eklenen</option>
+          <option value="ucuz">En ucuz</option>
+          <option value="ad">Ada göre</option>
+        </select>
+      </div>
+      <div id="products" class="grid"></div>
+      <div id="empty" class="empty" hidden>
+        <div class="empty-icon">🏷️</div>
+        <h2>Henüz ürün yok</h2>
+        <p>Bir ürün linki ekle, fiyatını senin yerine takip edelim.</p>
+        <button class="btn btn-primary" data-open-add>Ürün ekle</button>
+      </div>
+    </section>
+
+    <!-- Kuponlar -->
+    <section id="tab-kuponlar" class="panel" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Kampanya ve kupon sayfaları</h2>
+          <p class="muted">Bu sayfalarda yeni bir kupon ya da kampanya çıkınca Telegram'a haber gelir.</p>
+        </div>
+        <button class="btn btn-ghost" id="add-coupon-btn">+ Sayfa ekle</button>
+      </div>
+      <div id="coupons"></div>
+    </section>
+
+    <!-- Ayarlar -->
+    <section id="tab-ayarlar" class="panel" hidden>
+      <div class="card">
+        <h2>📱 Telefona uygulama olarak indir</h2>
+        <p id="install-text">İndirim Avı'nı ana ekranına ekleyip uygulama gibi açabilirsin.</p>
+        <button id="install-btn-2" class="btn btn-primary" hidden>Telefona indir</button>
+        <div id="ios-install" class="hint" hidden>iPhone'da: Safari'de alttaki <b>Paylaş</b> düğmesine bas, sonra <b>Ana Ekrana Ekle</b>'yi seç.</div>
+        <div id="android-install" class="hint" hidden>Android'de: Chrome menüsünden (sağ üstteki üç nokta) <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>'yi seç.</div>
+      </div>
+      <div class="card">
+        <h2>➕ Her sitede “İndirim Avı'na ekle”</h2>
+        <p><b>Telefonda:</b> Uygulamayı yükledikten sonra Trendyol, Hepsiburada ya da Chrome'da bir ürüne bakarken <b>Paylaş</b>'a bas ve listeden <b>İndirim Avı</b>'nı seç. Ürün doğrudan eklenir. (Android'de çalışır. iPhone'da linki kopyalayıp burada <b>Ürün ekle</b>'ye yapıştırabilirsin.)</p>
+        <p><b>Bilgisayarda:</b> Aşağıdaki düğmeyi tutup tarayıcının yer imleri çubuğuna sürükle. Bir ürün sayfasındayken ona tıklaman yeterli.</p>
+        <a id="bookmarklet" class="bookmarklet" href="#">🏷️ İndirim Avı'na ekle</a>
+      </div>
+      <div class="card">
+        <h2>🔔 Bildirimler</h2>
+        <label class="switch-row"><span>Sadece indirimlerde haber ver (zamları bildirme)</span><input type="checkbox" id="only-drops"></label>
+        <label class="switch-row"><span>Şu yüzdeden küçük değişimleri bildirme</span>
+          <span class="inline"><input type="number" id="min-pct" min="0" max="50" step="0.5"> %</span></label>
+        <button class="btn btn-primary" id="save-settings">Kaydet</button>
+      </div>
+      <div class="card">
+        <h2>🔗 Bağlantı</h2>
+        <p class="muted" id="conn-info"></p>
+        <div class="row wrap">
+          <a class="btn btn-ghost" id="actions-link" target="_blank" rel="noopener">Kontrol geçmişi</a>
+          <button class="btn btn-danger" id="logout">Bu cihazdan çıkış yap</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" data-open-add aria-label="Ürün ekle" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Ürün ekle</span>
+  </button>
+
+  <!-- Ürün ekle -->
+  <dialog id="add-dialog" class="sheet">
+    <form method="dialog" id="add-form">
+      <h2 id="add-title">Ürün ekle</h2>
+      <label>Ürün linki
+        <input id="add-url" type="url" inputmode="url" placeholder="https://www.trendyol.com/..." required>
+      </label>
+      <p class="site-chip" id="add-site" hidden></p>
+      <label>Kısa ad <span class="muted">(isteğe bağlı)</span>
+        <input id="add-name" type="text" placeholder="Örn. Kulaklık">
+      </label>
+      <label id="add-target-wrap">Hedef fiyat <span class="muted">(bunun altına inince ayrıca haber ver)</span>
+        <input id="add-target" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Örn. 499">
+      </label>
+      <p id="add-error" class="error" hidden></p>
+      <div class="row end">
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Vazgeç</button>
+        <button class="btn btn-primary" id="add-submit" value="ok">Takibe al</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ürün detayı -->
+  <dialog id="detail-dialog" class="sheet wide">
+    <div id="detail"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
