@@ -1,20 +1,18 @@
-import yaml from "./vendor/js-yaml.mjs";
 import { STORE_GROUPS } from "./stores.js";
 
-// Ürün listesi ve fiyatların durduğu gizli depo
-const DATA_REPO = "kemalsurmeli/indirim-avi";
-const BRANCH = "main";
-const WORKFLOW = "kontrol.yml";
-const TOKEN_KEY = "indirim-avi-token";
-const API = "https://api.github.com";
+const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
+const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "indirim-avi-oturum" },
+});
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const state = {
-  token: localStorage.getItem(TOKEN_KEY),
-  config: null,       // takip.yaml içeriği
-  configSha: null,
+  user: null,
+  profile: null,
+  config: null,       // { urunler, kupon_sayfalari, ayarlar } ekranların beklediği biçimde
   durum: { urunler: {}, kuponlar: {} },
   tab: "urunler",
   addMode: "urun",
@@ -52,107 +50,71 @@ function toast(msg, ms = 3200) {
   toast.t = setTimeout(() => el.classList.remove("show"), ms);
 }
 
-function b64encode(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-function b64decode(b64) {
-  const bin = atob(b64.replace(/\s/g, ""));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+/* ---------- Supabase ---------- */
+function must({ data, error }) {
+  if (error) throw error;
+  return data;
 }
 
-/* ---------- GitHub ---------- */
-async function gh(path, opts = {}) {
-  const res = await fetch(`${API}${path}`, {
-    ...opts,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${state.token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(opts.body ? { "Content-Type": "application/json" } : {}),
-      ...opts.headers,
-    },
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    const err = new Error(`GitHub ${res.status}`);
-    err.status = res.status;
-    try { err.detail = (await res.json()).message; } catch {}
-    throw err;
+async function loadAll() {
+  const [profile, products, subs] = await Promise.all([
+    sb.from("profiles").select("*").eq("id", state.user.id).single().then(must),
+    sb.from("products").select("id,url,name,target,created_at").order("created_at").then(must),
+    sb.from("user_coupon_pages").select("page_id, coupon_pages(id,url,name,offers,last_checked,last_error)").then(must),
+  ]);
+  const urls = products.map((p) => p.url);
+  let listings = [], prices = [];
+  if (urls.length) {
+    [listings, prices] = await Promise.all([
+      sb.from("listings").select("*").in("url", urls).then(must),
+      sb.from("listing_prices").select("url,checked_at,price").in("url", urls).order("checked_at").limit(5000).then(must),
+    ]);
   }
-  return res.status === 204 ? null : res.json();
+  state.profile = profile;
+  const byUrl = Object.fromEntries(listings.map((l) => [l.url, l]));
+  const hist = {};
+  for (const p of prices) (hist[p.url] ||= []).push([p.checked_at, Number(p.price)]);
+
+  state.config = {
+    urunler: products.map((p) => ({ id: p.id, url: p.url, ad: p.name, hedef: p.target != null ? Number(p.target) : undefined, eklendi: p.created_at })),
+    kupon_sayfalari: subs.map((s) => s.coupon_pages).filter(Boolean).map((c) => ({ id: c.id, url: c.url, ad: c.name })),
+    ayarlar: { min_degisim_yuzde: Number(profile.min_change_pct), sadece_indirimler: profile.only_drops },
+    gizli_magazalar: profile.hidden_stores || [],
+  };
+  const urunler = {};
+  for (const p of products) {
+    const l = byUrl[p.url] || {};
+    // Kullanıcı eklediğinden beri olan geçmiş (ekleme anındaki fiyat başlangıç kabul edilir)
+    const all = hist[p.url] || [];
+    const added = new Date(p.created_at).getTime();
+    let k = all.findIndex(([t]) => new Date(t).getTime() > added);
+    if (k === -1) k = all.length;
+    const gecmis = all.slice(Math.max(0, k - 1));
+    urunler[p.url] = {
+      ad: l.title, fiyat: l.price != null ? Number(l.price) : null, en_dusuk: l.lowest != null ? Number(l.lowest) : null,
+      stokta: l.in_stock, son_kontrol: l.last_checked, son_hata: l.last_error, gecmis,
+    };
+  }
+  const kuponlar = {};
+  for (const s of subs) if (s.coupon_pages?.offers) kuponlar[s.coupon_pages.url] = s.coupon_pages.offers;
+  state.durum = { urunler, kuponlar };
 }
 
-async function loadConfig() {
-  const data = await gh(`/repos/${DATA_REPO}/contents/takip.yaml?ref=${BRANCH}`);
-  state.configSha = data.sha;
-  const cfg = yaml.load(b64decode(data.content)) || {};
-  cfg.ayarlar = cfg.ayarlar || {};
-  cfg.urunler = cfg.urunler || [];
-  cfg.kupon_sayfalari = cfg.kupon_sayfalari || [];
-  state.config = cfg;
+async function callApi(body) {
+  const { data, error } = await sb.functions.invoke("api", { body });
+  if (error) throw error;
+  return data;
 }
 
-async function loadDurum() {
+async function preview(url) {
   try {
-    const data = await gh(`/repos/${DATA_REPO}/contents/veri/durum.json?ref=${BRANCH}`);
-    state.durum = JSON.parse(b64decode(data.content));
-  } catch (e) {
-    if (e.status !== 404) throw e;
-  }
-  state.durum.urunler ||= {};
-  state.durum.kuponlar ||= {};
-}
-
-const YAML_HEADER = `# İndirim Avı takip listesi. Bu dosyayı siteden ya da elle düzenleyebilirsiniz.
-# Ürün: url (zorunlu), ad, hedef (fiyat bunun altına inince ayrıca uyarır), secici (CSS, fiyat bulunamazsa)
-`;
-
-async function saveConfig(message, mutate) {
-  // Başka bir cihazdan yapılan değişikliği ezmemek için önce en güncel hali al
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await loadConfig();
-    mutate(state.config);
-    const text = YAML_HEADER + "\n" + yaml.dump(state.config, { lineWidth: -1, noRefs: true });
-    try {
-      const res = await gh(`/repos/${DATA_REPO}/contents/takip.yaml`, {
-        method: "PUT",
-        body: JSON.stringify({ message, content: b64encode(text), sha: state.configSha, branch: BRANCH }),
-      });
-      state.configSha = res.content.sha;
-      return;
-    } catch (e) {
-      if (e.status !== 409 || attempt) throw e;
-    }
-  }
-}
-
-async function runCheck({ quiet = false } = {}) {
-  try {
-    await gh(`/repos/${DATA_REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
-      method: "POST",
-      body: JSON.stringify({ ref: BRANCH }),
-    });
-    if (!quiet) toast("Kontrol başladı. Sonuçlar birkaç dakika içinde gelir.");
-    scheduleReload();
-    return true;
-  } catch (e) {
-    if (!quiet) toast(e.status === 403 ? "Anahtarın Actions izni yok. Ayarlar'dan yeni anahtar oluştur." : "Kontrol başlatılamadı.");
-    return false;
-  }
-}
-
-function scheduleReload() {
-  const btn = $("#refresh-btn");
-  btn.classList.add("spinning");
-  clearTimeout(scheduleReload.t);
-  // GitHub'daki kontrol ~2 dakika sürer
-  scheduleReload.t = setTimeout(async () => {
+    const res = await callApi({ action: "preview", url });
     await refresh(false);
-    btn.classList.remove("spinning");
-  }, 150000);
+    if (res?.price) toast(`İlk fiyat: ${fmtTL(res.price)}. Değişince Telegram'dan haber vereceğim.`, 5000);
+    else if (res?.reason) toast(res.reason, 5000);
+  } catch {
+    /* düzenli kontrol halleder */
+  }
 }
 
 /* ---------- ekranlar ---------- */
@@ -352,22 +314,18 @@ function openDetail(url) {
     e.preventDefault();
     const val = parseFloat($("#target-input", root).value);
     await guarded(async () => {
-      await saveConfig(`Hedef fiyat: ${v.name}`, (cfg) => {
-        const p = cfg.urunler.find((x) => x.url === url);
-        if (!p) return;
-        if (val > 0) p.hedef = val; else delete p.hedef;
-      });
+      must(await sb.from("products").update({ target: val > 0 ? val : null }).eq("id", item.id));
+      await refresh(false);
       toast("Hedef fiyat kaydedildi.");
-      renderProducts();
     });
   };
   $("#delete-btn", root).onclick = async () => {
     if (!confirm(`"${v.name}" takipten çıkarılsın mı?`)) return;
     await guarded(async () => {
-      await saveConfig(`Takipten çıkarıldı: ${v.name}`, (cfg) => { cfg.urunler = cfg.urunler.filter((x) => x.url !== url); });
+      must(await sb.from("products").delete().eq("id", item.id));
       $("#detail-dialog").close();
+      await refresh(false);
       toast("Takipten çıkarıldı.");
-      renderProducts();
     });
   };
   $("#detail-dialog").showModal();
@@ -430,9 +388,8 @@ async function finishStoreEdit() {
   const before = JSON.stringify((state.config.gizli_magazalar || []).slice().sort());
   if (before === JSON.stringify(list.slice().sort())) return;
   await guarded(async () => {
-    await saveConfig("Mağaza listesi güncellendi", (cfg) => {
-      if (list.length) cfg.gizli_magazalar = list; else delete cfg.gizli_magazalar;
-    });
+    must(await sb.from("profiles").update({ hidden_stores: list }).eq("id", state.user.id));
+    state.config.gizli_magazalar = list;
     toast("Mağaza listen kaydedildi.");
   });
 }
@@ -517,17 +474,19 @@ async function submitAdd() {
   if (state.config[listKey].some((p) => p.url === url)) { err.textContent = "Bu link zaten takipte."; err.hidden = false; return false; }
   $("#add-submit").disabled = true;
   try {
-    await saveConfig(mode === "urun" ? `Takibe alındı: ${name || host(url)}` : `Kupon sayfası: ${name || host(url)}`, (cfg) => {
-      if (cfg[listKey].some((p) => p.url === url)) return;
-      const entry = { url };
-      if (name) entry.ad = name;
-      if (mode === "urun" && target > 0) entry.hedef = target;
-      cfg[listKey].push(entry);
-    });
+    if (mode === "urun") {
+      must(await sb.from("products").insert({ url, name: name || null, target: target > 0 ? target : null }));
+    } else {
+      must(await sb.rpc("add_coupon_page", { p_url: url, p_name: name || host(url) }));
+    }
     $("#add-dialog").close();
-    render();
-    const started = await runCheck({ quiet: true });
-    toast(started ? "Eklendi! İlk fiyat birkaç dakika içinde gelecek." : "Eklendi! İlk fiyat bir sonraki kontrolde gelecek.", 4500);
+    await refresh(false);
+    if (mode === "urun") {
+      toast("Eklendi! Fiyatı okunuyor…", 4000);
+      preview(url);
+    } else {
+      toast("Kupon sayfası eklendi. Yeni kampanya çıkınca haber vereceğim.", 4500);
+    }
     return true;
   } catch (e) {
     err.textContent = errorText(e);
@@ -543,8 +502,8 @@ function renderSettings() {
   const a = state.config.ayarlar;
   $("#only-drops").checked = !!a.sadece_indirimler;
   $("#min-pct").value = a.min_degisim_yuzde ?? 1;
-  $("#conn-info").textContent = `Veriler gizli ${DATA_REPO} deposunda. Bu cihaz bağlı.`;
-  $("#actions-link").href = `https://github.com/${DATA_REPO}/actions`;
+  const tgName = state.profile?.telegram_name;
+  $("#conn-info").textContent = `${tgName ? tgName + " olarak" : "Telegram ile"} giriş yaptın. Bildirimler Telegram'daki İndirim Avı botundan gelir.`;
   const base = new URL("./", location.href).href;
   $("#bookmarklet").href =
     `javascript:(()=>{window.open('${base}?ekle='+encodeURIComponent(location.href)+'&ad='+encodeURIComponent(document.title.slice(0,80)))})()`;
@@ -557,10 +516,11 @@ function renderSettings() {
 
 /* ---------- genel ---------- */
 function errorText(e) {
-  if (e.status === 401) return "Anahtar geçersiz ya da süresi dolmuş. Yeni bir anahtar oluşturup tekrar bağlan.";
-  if (e.status === 403 || e.status === 404) return "Anahtarın bu depoya yazma izni yok. Contents için Read and write seçtiğinden emin ol.";
   if (!navigator.onLine) return "İnternet bağlantısı yok.";
-  return `Bir sorun oldu (${e.detail || e.message}).`;
+  if (e?.code === "23505") return "Bu link zaten takipte.";
+  if (/200 ürün/.test(e?.message || "")) return "En fazla 200 ürün takip edebilirsin.";
+  if (/JWT|session|401/i.test(e?.message || "")) return "Oturumun sona ermiş, tekrar giriş yap.";
+  return `Bir sorun oldu (${e?.message || e}).`;
 }
 
 async function guarded(fn) {
@@ -577,7 +537,7 @@ function render() {
 
 async function refresh(showSkeleton = true) {
   if (showSkeleton && !state.config) $("#products").innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
-  await Promise.all([loadConfig(), loadDurum()]);
+  await loadAll();
   render();
 }
 
@@ -594,16 +554,76 @@ function showSetup() {
   $("#refresh-btn").hidden = true;
   $(".fab").hidden = true;
   for (const t of TABS) $(`#tab-${t}`).hidden = true;
-  const owner = DATA_REPO.split("/")[0];
-  const p = new URLSearchParams({
-    name: "İndirim Avı sitesi",
-    description: "İndirim Avı sitesinin ürün listesini okuyup yazabilmesi için",
-    target_name: owner,
-    expires_in: "none",
-    contents: "write",
-    actions: "write",
-  });
-  $("#token-link").href = `https://github.com/settings/personal-access-tokens/new?${p}`;
+}
+
+/* ---------- Telegram ile giriş ---------- */
+const LOGIN_KEY = "indirim-avi-giris-kodu";
+let pollTimer = null;
+
+function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function botUsername() {
+  const { data } = await sb.from("app_public").select("value").eq("key", "bot_username").maybeSingle();
+  return data?.value || null;
+}
+
+async function startLogin() {
+  const err = $("#token-error");
+  err.hidden = true;
+  const bot = await botUsername();
+  if (!bot) {
+    err.textContent = "Giriş şu an hazırlanıyor, birkaç dakika sonra tekrar dene.";
+    err.hidden = false;
+    return;
+  }
+  const code = newCode();
+  sessionStorage.setItem(LOGIN_KEY, JSON.stringify({ code, at: Date.now() }));
+  const link = `https://t.me/${bot}?start=${code}`;
+  $("#tg-open").href = link;
+  const win = window.open(link, "_blank");
+  if (!win) location.href = link;
+  waitLogin(code);
+}
+
+function waitLogin(code) {
+  $("#tg-login").hidden = true;
+  $("#login-wait").hidden = false;
+  clearTimeout(pollTimer);
+  const started = Date.now();
+  const tick = async () => {
+    if (Date.now() - started > 10 * 60 * 1000) return stopLogin("Süre doldu, tekrar dene.");
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (data.ready && data.token_hash) {
+        const { error } = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: "email" });
+        if (error) throw error;
+        sessionStorage.removeItem(LOGIN_KEY);
+        return; // onAuthStateChange devralır
+      }
+    } catch (e) {
+      console.warn(e);
+    }
+    pollTimer = setTimeout(tick, document.visibilityState === "visible" ? 2000 : 3000);
+  };
+  waitLogin.tick = () => { clearTimeout(pollTimer); tick(); };
+  tick();
+}
+
+function stopLogin(msg) {
+  clearTimeout(pollTimer);
+  waitLogin.tick = null;
+  sessionStorage.removeItem(LOGIN_KEY);
+  $("#tg-login").hidden = false;
+  $("#login-wait").hidden = true;
+  if (msg) { $("#token-error").textContent = msg; $("#token-error").hidden = false; }
 }
 
 function pendingShare() {
@@ -662,7 +682,7 @@ function bind() {
   });
   $("#install-btn").onclick = install;
   $("#install-btn-2").onclick = install;
-  $("#refresh-btn").onclick = () => runCheck();
+  $("#refresh-btn").onclick = () => guarded(async () => { await refresh(false); toast("Güncellendi."); });
   $("#search").oninput = renderProducts;
   $("#sort").onchange = renderProducts;
   $("#add-url").oninput = updateSiteChip;
@@ -680,8 +700,9 @@ function bind() {
     if (!btn || !confirm("Bu kupon sayfası izlemeden çıkarılsın mı?")) return;
     const url = btn.dataset.delCoupon;
     await guarded(async () => {
-      await saveConfig("Kupon sayfası kaldırıldı", (cfg) => { cfg.kupon_sayfalari = cfg.kupon_sayfalari.filter((p) => p.url !== url); });
-      renderCoupons();
+      const page = state.config.kupon_sayfalari.find((p) => p.url === url);
+      must(await sb.from("user_coupon_pages").delete().eq("page_id", page.id).eq("user_id", state.user.id));
+      await refresh(false);
       toast("Kaldırıldı.");
     });
   };
@@ -690,56 +711,63 @@ function bind() {
   $("#save-settings").onclick = () => guarded(async () => {
     const minPct = Math.max(0, parseFloat($("#min-pct").value) || 0);
     const onlyDrops = $("#only-drops").checked;
-    await saveConfig("Bildirim ayarları", (cfg) => {
-      cfg.ayarlar.min_degisim_yuzde = minPct;
-      cfg.ayarlar.sadece_indirimler = onlyDrops;
-    });
+    must(await sb.from("profiles").update({ min_change_pct: Math.min(minPct, 50), only_drops: onlyDrops }).eq("id", state.user.id));
+    await refresh(false);
     toast("Ayarlar kaydedildi.");
   });
-  $("#logout").onclick = () => {
-    if (!confirm("Bu cihazdaki anahtar silinsin mi? Ürün listen silinmez.")) return;
-    localStorage.removeItem(TOKEN_KEY);
-    location.reload();
+  $("#logout").onclick = async () => {
+    if (!confirm("Bu cihazdan çıkış yapılsın mı? Ürün listen silinmez.")) return;
+    await sb.auth.signOut();
+  };
+  $("#delete-account").onclick = async () => {
+    if (!confirm("Hesabın, ürün listen ve tüm ayarların kalıcı olarak silinsin mi? Bu geri alınamaz.")) return;
+    await guarded(async () => {
+      await callApi({ action: "delete_account" });
+      await sb.auth.signOut();
+      toast("Hesabın silindi.");
+    });
   };
   $("#bookmarklet").onclick = (e) => { e.preventDefault(); toast("Bu düğmeyi yer imleri çubuğuna sürükle."); };
-  $("#token-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const token = $("#token-input").value.trim();
-    state.token = token;
-    const err = $("#token-error");
-    err.hidden = true;
-    try {
-      await refresh();
-      localStorage.setItem(TOKEN_KEY, token);
-      showApp();
-      toast("Bağlandı! 🎉");
-      if (share) { openAdd(share); share = null; }
-    } catch (ex) {
-      state.token = null;
-      err.textContent = errorText(ex);
-      err.hidden = false;
-    }
-  };
+  $("#tg-login").onclick = startLogin;
 }
 
 let share = pendingShare();
 
-async function start() {
-  bind();
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  if (!state.token) { showSetup(); return; }
+async function enterApp(user) {
+  state.user = user;
   showApp();
   try {
     await refresh();
     if (share) { openAdd(share); share = null; }
   } catch (e) {
-    if (e.status === 401) { localStorage.removeItem(TOKEN_KEY); state.token = null; showSetup(); $("#token-error").textContent = errorText(e); $("#token-error").hidden = false; }
-    else toast(errorText(e), 6000);
+    toast(errorText(e), 6000);
   }
 }
 
+async function start() {
+  bind();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session && (!state.user || state.user.id !== session.user.id)) {
+      const fromLogin = !!waitLogin.tick;
+      stopLogin();
+      enterApp(session.user).then(() => fromLogin && toast("Hoş geldin! 🎉"));
+    } else if (event === "SIGNED_OUT") {
+      state.user = null; state.config = null;
+      showSetup();
+    }
+  });
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { if (!state.user) enterApp(session.user); return; }
+  showSetup();
+  const pending = JSON.parse(sessionStorage.getItem(LOGIN_KEY) || "null");
+  if (pending && Date.now() - pending.at < 10 * 60 * 1000) waitLogin(pending.code);
+}
+
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.config) refresh(false).catch(() => {});
+  if (document.visibilityState !== "visible") return;
+  if (waitLogin.tick) waitLogin.tick();
+  else if (state.user && state.config) refresh(false).catch(() => {});
 });
 
 start();

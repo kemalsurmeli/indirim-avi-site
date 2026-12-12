@@ -319,3 +319,18 @@ details.table-view td:last-child { text-align: right; font-weight: 600; }
   .store-logo img { width: 30px; height: 30px; }
   .section-head .row { width: 100%; }
 }
+
+/* Giriş */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; text-align: center; }
+.features div { background: var(--surface-2); border-radius: 14px; padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+.features span { font-size: 1.6rem; }
+.features b { font-size: .92rem; }
+.features small { color: var(--ink-3); font-size: .78rem; line-height: 1.3; }
+.btn-telegram { width: 100%; min-height: 54px; background: #229ED9; color: #fff; font-size: 1.05rem; }
+.btn-telegram:hover { filter: brightness(1.06); }
+.btn-telegram .tg-icon { fill: currentColor; stroke: none; width: 22px; height: 22px; }
+.login-wait { text-align: center; padding: 8px 0 4px; }
+.login-wait p { color: var(--ink-2); margin: 12px 0; }
+.spinner { width: 34px; height: 34px; margin: 6px auto 0; border-radius: 50%; border: 3px solid var(--line); border-top-color: #229ED9; animation: spin .8s linear infinite; }
+.fine { color: var(--ink-3); font-size: .8rem; margin: 16px 0 0; line-height: 1.5; }
+@media (max-width: 640px) { .features small { display: none; } }
