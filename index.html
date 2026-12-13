@@ -3,10 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>İndirim Avı</title>
-  <meta name="description" content="Takip ettiğin ürünlerin fiyatı düşünce ve yeni kupon çıkınca haber veren uygulama.">
-  <meta name="theme-color" content="#FAFAF9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#09090A" media="(prefers-color-scheme: dark)">
+  <title>İndirim Avı · Fiyatı düşünce ilk sen duy</title>
+  <meta name="description" content="Trendyol, Hepsiburada, Zara, D&R ve 60'tan fazla mağazada ürün fiyatlarını takip et. Fiyat düşünce ve yeni kupon çıkınca Telegram'dan anında haber al. Ücretsiz.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="İndirim Avı · Fiyatı düşünce ilk sen duy">
+  <meta property="og:description" content="Ürün fiyatlarını takip et, fiyat düşünce ve yeni kupon çıkınca Telegram'dan anında haber al. Ücretsiz.">
+  <meta property="og:image" content="https://kemalsurmeli.github.io/indirim-avi-site/icons/icon-512.png">
+  <meta property="og:locale" content="tr_TR">
+  <link rel="canonical" href="https://kemalsurmeli.github.io/indirim-avi-site/">
+  <meta name="theme-color" content="#F7F7FC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#080B1C" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Tema yanıp sönmesin diye sayfa çizilmeden önce uygula
@@ -18,6 +24,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="İndirim Avı">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="landing.css">
   <script src="vendor/supabase.js"></script>
   <script type="module" src="app.js"></script>
 </head>
@@ -68,20 +75,357 @@
   </nav>
 
   <main>
-    <!-- Giriş -->
-    <section id="setup" class="panel" hidden>
-      <div class="hero">
-        <span class="eyebrow reveal"><b>Ücretsiz</b> Trendyol, Hepsiburada, Zara ve 60+ mağaza</span>
-        <h1 class="reveal" style="--i:1">Fiyatlar düşünce<br><em>ilk sen</em> duy.</h1>
-        <p class="reveal" style="--i:2">Takip etmek istediğin ürünlerin linkini ekle. Fiyat düşünce ya da yeni kupon çıkınca İndirim Avı sana Telegram'dan haber versin.</p>
+    <!-- Giriş öncesi ana sayfa -->
+    <div id="setup" class="landing" hidden>
+      <div class="l-bg" aria-hidden="true">
+        <div class="l-glow g1" data-parallax="0.18"></div>
+        <div class="l-glow g2" data-parallax="0.1"></div>
+        <div class="l-glow g3" data-parallax="0.06"></div>
+        <div class="l-glow g4"></div>
+        <div class="l-glow g5"></div>
+        <div class="l-grid"></div>
       </div>
-      <div class="card setup-card reveal" style="--i:3">
-        <div class="features">
-          <div><span>📉</span><b>Fiyat takibi</b><small>Trendyol, Hepsiburada, Zara, D&amp;R ve daha fazlası</small></div>
-          <div><span>🎟️</span><b>Kupon haberleri</b><small>Yeni kampanya çıkınca anında</small></div>
-          <div><span>🎯</span><b>Hedef fiyat</b><small>İstediğin fiyata inince haber</small></div>
+
+      <header class="l-nav" id="l-nav">
+        <div class="l-nav-inner">
+          <a class="brand" href="#top" aria-label="İndirim Avı ana sayfa">
+            <img src="icons/icon-192.png" alt="" width="34" height="34">
+            <span>İndirim Avı</span>
+          </a>
+          <nav class="l-links" aria-label="Ana menü">
+            <a href="#top" class="active" data-spy="top">Ana Sayfa</a>
+            <a href="#ozellikler" data-spy="ozellikler">Özellikler</a>
+            <div class="l-drop">
+              <button type="button" aria-expanded="false" aria-controls="drop-cozum">Çözümler <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="l-menu" id="drop-cozum">
+                <a href="#cozumler"><span class="mi mi-blue">📉</span><span><b>Fiyat takibi</b><small>Ürün ucuzlayınca haber al</small></span></a>
+                <a href="#cozumler"><span class="mi mi-fuchsia">🎟️</span><span><b>Kupon avı</b><small>Yeni kampanyaları kaçırma</small></span></a>
+                <a href="#cozumler"><span class="mi mi-violet">🎯</span><span><b>Hedef fiyat</b><small>İstediğin fiyata inince</small></span></a>
+                <a href="#nasil"><span class="mi mi-green">➕</span><span><b>Her sitede ekle</b><small>Paylaş menüsünden tek dokunuş</small></span></a>
+              </div>
+            </div>
+            <a href="#fiyat" data-spy="fiyat">Fiyatlandırma</a>
+            <div class="l-drop">
+              <button type="button" aria-expanded="false" aria-controls="drop-kaynak">Kaynaklar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="l-menu" id="drop-kaynak">
+                <a href="#nasil"><span class="mi mi-blue">🧭</span><span><b>Nasıl çalışır?</b><small>Üç adımda başla</small></span></a>
+                <a href="#sss"><span class="mi mi-violet">💬</span><span><b>Sık sorulan sorular</b><small>Merak ettiklerin</small></span></a>
+                <a href="#" data-install><span class="mi mi-fuchsia">📱</span><span><b>Telefona indir</b><small>Uygulama gibi kullan</small></span></a>
+                <a href="gizlilik.html"><span class="mi mi-green">🔒</span><span><b>Gizlilik ve KVKK</b><small>Hangi bilgiler saklanır?</small></span></a>
+              </div>
+            </div>
+          </nav>
+          <div class="l-actions">
+            <button type="button" class="l-theme" data-theme-toggle aria-label="Temayı değiştir">
+              <span class="moon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+              <span class="sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+            </button>
+            <button type="button" class="btn btn-glass hide-md" data-login>Giriş Yap</button>
+            <button type="button" class="btn btn-primary hide-sm" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            <button type="button" class="l-burger" aria-label="Menüyü aç" aria-expanded="false" aria-controls="l-mobile"><span></span><span></span></button>
+          </div>
         </div>
-        <button id="tg-login" class="btn btn-telegram">
+        <div class="l-mobile" id="l-mobile" hidden>
+          <a href="#top">Ana Sayfa</a>
+          <a href="#ozellikler">Özellikler</a>
+          <a href="#cozumler">Çözümler</a>
+          <a href="#fiyat">Fiyatlandırma</a>
+          <a href="#nasil">Nasıl çalışır?</a>
+          <a href="#sss">Sık sorulan sorular</a>
+          <a href="#" data-install>Telefona indir</a>
+          <a href="gizlilik.html">Gizlilik ve KVKK</a>
+          <div class="l-mobile-cta">
+            <button type="button" class="btn btn-glass" data-login>Giriş Yap</button>
+            <button type="button" class="btn btn-primary" data-login>Ücretsiz Başla</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero -->
+      <section class="l-hero" id="top">
+        <div class="l-hero-copy">
+          <a class="l-pill sr" href="#yenilikler"><span class="l-pill-tag">Yeni</span> Kontrol et düğmesi ve ürün görselleri <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+          <h1 class="sr" style="--d:1">Fiyatı düşünce<br><span class="grad-text">ilk sen duy.</span></h1>
+          <p class="l-lead sr" style="--d:2">Trendyol, Hepsiburada, Zara, D&amp;R ve 60'tan fazla mağazada istediğin ürünü takip et. Fiyat düşünce ya da yeni kupon çıkınca İndirim Avı sana anında Telegram'dan haber versin.</p>
+          <div class="l-cta sr" style="--d:3">
+            <button type="button" class="btn btn-primary btn-xl" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            <a class="btn btn-glass btn-xl" href="#nasil"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span> Nasıl çalışır?</a>
+          </div>
+          <ul class="l-checks sr" style="--d:4">
+            <li>Kart bilgisi gerekmez</li>
+            <li>Şifre yok, Telegram ile giriş</li>
+            <li>Tamamen ücretsiz</li>
+          </ul>
+        </div>
+
+        <div class="l-hero-visual sr" style="--d:2" aria-label="İndirim Avı uygulamasından örnek görünüm" role="img">
+          <div class="l-orbit" aria-hidden="true"><i></i></div>
+          <div class="l-device" data-tilt-hero>
+            <div class="l-app">
+              <aside class="l-app-side" aria-hidden="true">
+                <div class="l-app-brand"><img src="icons/icon-192.png" alt="" width="22" height="22"> İndirim Avı</div>
+                <span class="on"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Ürünler</span>
+                <span><svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z"/></svg>Mağazalar</span>
+                <span><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/></svg>Kuponlar</span>
+                <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Ayarlar</span>
+              </aside>
+              <div class="l-app-main" aria-hidden="true">
+                <div class="l-app-top">
+                  <div class="l-app-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Ürün ya da mağaza ara…</div>
+                  <span class="l-app-bell"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><i></i></span>
+                </div>
+                <div class="l-app-hello"><b>Merhaba 👋</b><small>Bugün 3 ürününde fiyat düştü.</small></div>
+                <div class="l-stats">
+                  <div class="l-stat s-violet"><small>Takipte</small><b data-count="12">12</b><em>+2 bu hafta</em></div>
+                  <div class="l-stat s-green"><small>Fiyatı düşen</small><b data-count="5">5</b><em>↓ %18 ort.</em></div>
+                  <div class="l-stat s-blue"><small>Kupon</small><b data-count="3">3</b><em>yeni</em></div>
+                  <div class="l-stat s-fuchsia"><small>Kazancın</small><b data-count="1240" data-prefix="₺">₺1.240</b><em>↑ bu ay</em></div>
+                </div>
+                <div class="l-panels">
+                  <div class="l-chart">
+                    <div class="l-chart-head"><b>Kablosuz kulaklık</b><span class="l-badge-down">↓ %27</span></div>
+                    <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="l-chart-svg">
+                      <defs>
+                        <linearGradient id="lc-line" x1="0" x2="1"><stop offset="0" stop-color="#287BFF"/><stop offset=".55" stop-color="#8B35FF"/><stop offset="1" stop-color="#E52BFF"/></linearGradient>
+                        <linearGradient id="lc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B35FF" stop-opacity=".45"/><stop offset="1" stop-color="#8B35FF" stop-opacity="0"/></linearGradient>
+                      </defs>
+                      <g class="l-gridlines"><path d="M0 20H320M0 50H320M0 80H320M0 110H320"/></g>
+                      <path class="l-area" d="M0 28 C40 26 60 30 90 34 S140 52 170 50 S220 40 240 58 S290 92 320 96 V120 H0Z"/>
+                      <path class="l-line" d="M0 28 C40 26 60 30 90 34 S140 52 170 50 S220 40 240 58 S290 92 320 96"/>
+                      <circle class="l-dot" cx="320" cy="96" r="5"/>
+                    </svg>
+                    <div class="l-chart-tip">₺949<small>en düşük</small></div>
+                    <div class="l-chart-x"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+                  </div>
+                  <div class="l-ring">
+                    <b>Hedefe</b>
+                    <svg viewBox="0 0 120 120"><defs><linearGradient id="lr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#287BFF"/><stop offset=".6" stop-color="#8B35FF"/><stop offset="1" stop-color="#E52BFF"/></linearGradient></defs><circle cx="60" cy="60" r="46" class="track"/><circle cx="60" cy="60" r="46" class="val"/></svg>
+                    <span class="l-ring-val">%92</span>
+                    <small>yaklaştı</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="l-toast-demo" aria-hidden="true">
+            <span class="tg"><svg viewBox="0 0 24 24"><path d="M21.5 4.5 2.9 11.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span>
+            <span><b>📉 İNDİRİM: Kablosuz kulaklık</b><small>1.299,00 TL → 949,00 TL (-26.9%)</small></span>
+          </div>
+          <div class="l-coupon-demo" aria-hidden="true"><small>Yeni kupon</small><b>KIS50</b></div>
+          <p class="l-sample">Örnek görünüm</p>
+        </div>
+      </section>
+
+      <!-- Mağaza şeridi -->
+      <section class="l-stores" aria-label="Takip edebileceğin mağazalardan bazıları">
+        <p>60'tan fazla mağaza hazır, istediğin siteyi de ekleyebilirsin</p>
+        <div class="l-marquee"><div class="l-marquee-track" id="l-marquee"></div></div>
+      </section>
+
+      <!-- Özellik kartları -->
+      <section class="l-section" id="ozellikler">
+        <div class="l-head sr">
+          <span class="l-kicker">Özellikler</span>
+          <h2>Akıllı alışverişin <span class="grad-text">dört süper gücü</span></h2>
+          <p>Fiyatları senin yerine takip eder, önemli olanı tek bir mesajla söyler.</p>
+        </div>
+        <div class="l-features">
+          <article class="l-feature f-violet sr" data-tilt style="--d:0">
+            <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+            <h3>Fiyat takibi</h3>
+            <p>Ürün linkini ekle, gerisini bize bırak. Fiyat her değiştiğinde geçmişiyle birlikte kaydedilir.</p>
+          </article>
+          <article class="l-feature f-blue sr" data-tilt style="--d:1">
+            <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.9 11.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span>
+            <h3>Anında bildirim</h3>
+            <p>İndirim, zam ya da tekrar stokta. Hepsi Telegram'a, telefonunun bildirimine düşer.</p>
+          </article>
+          <article class="l-feature f-fuchsia sr" data-tilt style="--d:2">
+            <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M10 5v14" stroke-dasharray="2 3"/></svg></span>
+            <h3>Kupon avcısı</h3>
+            <p>Kampanya sayfalarında yeni bir kupon kodu görünce haber verir, koda dokununca kopyalanır.</p>
+          </article>
+          <article class="l-feature f-green sr" data-tilt style="--d:3">
+            <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></span>
+            <h3>Hedef fiyat</h3>
+            <p>"Bu fiyata inerse alırım" de. Fiyat hedefinin altına indiği an sana söyleriz.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Ürün özellikleri (bento) -->
+      <section class="l-section" id="yenilikler">
+        <div class="l-head sr">
+          <span class="l-kicker">Ürün</span>
+          <h2>Her ayrıntısı <span class="grad-text">senin için düşünüldü</span></h2>
+          <p>Telefonda da bilgisayarda da hızlı, sade ve keyifli.</p>
+        </div>
+        <div class="l-bento">
+          <article class="l-tile t-wide sr" data-tilt>
+            <div>
+              <span class="l-chip">Fiyat geçmişi</span>
+              <h3>Ne zaman almalı, grafik söylesin</h3>
+              <p>Her ürünün fiyat geçmişi, en düşük fiyatı ve eklendiği günkü fiyatı tek bakışta.</p>
+            </div>
+            <svg class="t-chart" viewBox="0 0 300 110" aria-hidden="true">
+              <path class="t-area" d="M0 30 H60 V40 H120 V26 H170 V60 H230 V52 H260 V88 H300 V110 H0Z"/>
+              <path class="t-line" d="M0 30 H60 V40 H120 V26 H170 V60 H230 V52 H260 V88 H300"/>
+            </svg>
+          </article>
+          <article class="l-tile sr" data-tilt style="--d:1">
+            <span class="l-chip">Yeni</span>
+            <h3>Kontrol et düğmesi</h3>
+            <p>Beklemek istemiyor musun? Tek dokunuşla bütün ürünlerin o an kontrol edilir.</p>
+            <div class="t-check" aria-hidden="true"><span class="spin-ico"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>12 ürün kontrol edildi</div>
+          </article>
+          <article class="l-tile sr" data-tilt style="--d:2">
+            <span class="l-chip">Paylaş menüsü</span>
+            <h3>Her sitede tek dokunuşla ekle</h3>
+            <p>Telefonda Paylaş'a bas, İndirim Avı'nı seç. Bilgisayarda yer imi düğmesiyle ekle.</p>
+            <div class="t-share" aria-hidden="true"><span>Paylaş</span><span class="on"><img src="icons/icon-192.png" alt="" width="18" height="18"> İndirim Avı</span></div>
+          </article>
+          <article class="l-tile sr" data-tilt style="--d:1">
+            <span class="l-chip">Otomatik</span>
+            <h3>Ürün görseli ve ismi kendiliğinden</h3>
+            <p>Linki yapıştırman yeterli. Ürünün adı, fotoğrafı ve fiyatı sayfadan okunur.</p>
+          </article>
+          <article class="l-tile sr" data-tilt style="--d:2">
+            <span class="l-chip">Uygulama</span>
+            <h3>Telefona uygulama gibi yükle</h3>
+            <p>Mağazaya gerek yok. Ana ekrana ekle, tam ekran ve hızlı açılsın.</p>
+            <button type="button" class="btn btn-glass btn-sm" data-install>Telefona indir</button>
+          </article>
+          <article class="l-tile t-full sr" data-tilt>
+            <div>
+              <span class="l-chip">Klavye ve tema</span>
+              <h3>Komut paleti, kısayollar, açık ve koyu tema</h3>
+              <p>Bilgisayarda <kbd>Ctrl</kbd> <kbd>K</kbd> ile ürün, mağaza ya da komut ara; <kbd>N</kbd> ile hemen ürün ekle. Göz yormayan koyu tema ya da ferah açık tema, seçim senin.</p>
+            </div>
+            <div class="t-keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Nasıl çalışır -->
+      <section class="l-section" id="nasil">
+        <div class="l-head sr">
+          <span class="l-kicker">Nasıl çalışır?</span>
+          <h2>Üç adımda <span class="grad-text">avlanmaya başla</span></h2>
+          <p>Kayıt formu yok, şifre yok. Bir dakikadan kısa sürer.</p>
+        </div>
+        <ol class="l-steps">
+          <li class="sr" style="--d:0"><span class="l-step-n">1</span><h3>Telegram ile giriş yap</h3><p>Düğmeye bas, Telegram'da Başlat'a dokun. Hesabın hazır.</p></li>
+          <li class="sr" style="--d:1"><span class="l-step-n">2</span><h3>Ürün linkini ekle</h3><p>İstediğin mağazadan linki yapıştır ya da Paylaş menüsünden gönder.</p></li>
+          <li class="sr" style="--d:2"><span class="l-step-n">3</span><h3>Fiyat düşünce haber al</h3><p>Fiyatlar 3 saatte bir kendiliğinden kontrol edilir, değişince mesaj gelir.</p></li>
+        </ol>
+      </section>
+
+      <!-- Kullanım örnekleri -->
+      <section class="l-section" id="cozumler">
+        <div class="l-head sr">
+          <span class="l-kicker">Çözümler</span>
+          <h2>Ne avlıyorsan, <span class="grad-text">o işe yarar</span></h2>
+          <p>Birkaç örnek. Bildirimler tam olarak böyle görünür.</p>
+        </div>
+        <div class="l-uses">
+          <article class="l-use sr" data-tilt style="--d:0">
+            <span class="l-use-tag">📚 Kitapsever</span>
+            <h3>Okuma listen indirime girsin</h3>
+            <div class="l-msg"><b>📉 İNDİRİM: Kürk Mantolu Madonna</b><span>120,00 TL → 84,00 TL (-30.0%)</span><small>dr.com.tr</small></div>
+          </article>
+          <article class="l-use sr" data-tilt style="--d:1">
+            <span class="l-use-tag">👗 Moda</span>
+            <h3>Sezon indirimini ilk sen gör</h3>
+            <div class="l-msg"><b>🎟️ Yeni kampanya: Zara</b><span>Seçili ürünlerde %50'ye varan indirim</span><small>zara.com</small></div>
+          </article>
+          <article class="l-use sr" data-tilt style="--d:2">
+            <span class="l-use-tag">🎧 Teknoloji</span>
+            <h3>Hedef fiyatına inince al</h3>
+            <div class="l-msg"><b>🎯 Hedef fiyatın (1.000 TL) altına indi!</b><span>1.299,90 TL → 949,90 TL</span><small>trendyol.com</small></div>
+          </article>
+          <article class="l-use sr" data-tilt style="--d:3">
+            <span class="l-use-tag">🛒 Market</span>
+            <h3>Stok bitince bekle, gelince koş</h3>
+            <div class="l-msg"><b>✅ Tekrar stokta: Kahve makinesi</b><span>3.299,00 TL</span><small>hepsiburada.com</small></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Fiyatlandırma -->
+      <section class="l-section" id="fiyat">
+        <div class="l-head sr">
+          <span class="l-kicker">Fiyatlandırma</span>
+          <h2>Tek plan. <span class="grad-text">Tamamen ücretsiz.</span></h2>
+          <p>Reklam yok, kart bilgisi yok, gizli ücret yok.</p>
+        </div>
+        <div class="l-price sr">
+          <div class="l-price-card">
+            <div class="l-price-top">
+              <span class="l-chip">Herkes için</span>
+              <div class="l-price-amount"><b>₺0</b><span>/ sonsuza dek</span></div>
+              <p>İndirim avına başlamak için ihtiyacın olan her şey.</p>
+            </div>
+            <ul class="l-price-list">
+              <li>200 ürüne kadar fiyat takibi</li>
+              <li>Kupon ve kampanya sayfası takibi</li>
+              <li>3 saatte bir otomatik kontrol</li>
+              <li>İstediğin an "Kontrol et"</li>
+              <li>Telegram bildirimleri ve hedef fiyat</li>
+              <li>Telefona uygulama olarak yükleme</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-xl" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SSS -->
+      <section class="l-section" id="sss">
+        <div class="l-head sr">
+          <span class="l-kicker">SSS</span>
+          <h2>Sık sorulan <span class="grad-text">sorular</span></h2>
+        </div>
+        <div class="l-faq sr">
+          <details><summary>Gerçekten ücretsiz mi?</summary><p>Evet. İndirim Avı'nı kullanmak için ödeme yapmazsın, kart bilgisi de istemeyiz.</p></details>
+          <details><summary>Hangi mağazalarda çalışıyor?</summary><p>Trendyol, Hepsiburada, Amazon, Zara, D&amp;R, A101 gibi 60'tan fazla mağaza hazır listede. Bunların dışındaki sitelerin linklerini de ekleyebilirsin. Bazı siteler otomatik ziyaretleri engellediği için fiyatı okunamayabilir; böyle olursa uygulamada görürsün.</p></details>
+          <details><summary>Fiyatlar ne sıklıkla kontrol ediliyor?</summary><p>Otomatik olarak 3 saatte bir. Beklemek istemezsen uygulamadaki "Kontrol et" düğmesiyle o an kontrol ettirebilirsin.</p></details>
+          <details><summary>Neden Telegram?</summary><p>Telegram ücretsiz ve bildirimleri anında telefonuna ulaştırır. Giriş de Telegram ile yapıldığı için şifre ya da e-posta gerekmez.</p></details>
+          <details><summary>Hangi bilgilerim saklanıyor?</summary><p>Sadece Telegram adın, sohbet numaran ve takip ettiğin linkler. Hesabını istediğin an Ayarlar'dan silebilirsin. Ayrıntılar <a href="gizlilik.html">Gizlilik ve KVKK</a> sayfasında.</p></details>
+          <details><summary>iPhone'da kullanabilir miyim?</summary><p>Evet. Safari'de Paylaş → Ana Ekrana Ekle ile uygulama gibi yükleyebilirsin. Ürün eklemek için linki kopyalayıp yapıştırman yeterli.</p></details>
+        </div>
+      </section>
+
+      <!-- Son çağrı -->
+      <section class="l-section">
+        <div class="l-final sr">
+          <div class="l-final-glow" aria-hidden="true"></div>
+          <h2>Bir sonraki indirimi <span class="grad-text">kaçırma.</span></h2>
+          <p>Bir dakikada başla. İlk bildirimin, fiyat düştüğü an gelsin.</p>
+          <div class="l-cta">
+            <button type="button" class="btn btn-primary btn-xl" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+            <button type="button" class="btn btn-glass btn-xl" data-install>Telefona indir</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="l-footer">
+        <div class="l-footer-inner">
+          <div class="l-footer-brand">
+            <a class="brand" href="#top"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>İndirim Avı</span></a>
+            <p>Takip ettiğin ürünlerin fiyatı düşünce ve yeni kupon çıkınca haber veren ücretsiz uygulama.</p>
+          </div>
+          <nav aria-label="Ürün"><b>Ürün</b><a href="#ozellikler">Özellikler</a><a href="#cozumler">Çözümler</a><a href="#fiyat">Fiyatlandırma</a><a href="#" data-install>Telefona indir</a></nav>
+          <nav aria-label="Kaynaklar"><b>Kaynaklar</b><a href="#nasil">Nasıl çalışır?</a><a href="#sss">Sık sorulan sorular</a><a href="gizlilik.html">Gizlilik ve KVKK</a><a href="#" class="tg-bot-link" target="_blank" rel="noopener">Telegram botu</a></nav>
+        </div>
+        <div class="l-footer-bottom"><span>© 2026 İndirim Avı</span><span>Fiyatlar mağazaların kendi sayfalarından okunur.</span></div>
+      </footer>
+
+      <!-- Giriş penceresi -->
+      <dialog id="login-dialog" class="l-login" aria-labelledby="login-title">
+        <button type="button" class="close-x" aria-label="Kapat" data-close-login>✕</button>
+        <img src="icons/icon-192.png" alt="" width="56" height="56" class="l-login-logo">
+        <h2 id="login-title">İndirim Avı'na hoş geldin</h2>
+        <p>Hesap açman ya da şifre belirlemen gerekmez. Telegram'da tek dokunuşla giriş yaparsın.</p>
+        <button id="tg-login" class="btn btn-telegram btn-xl">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="tg-icon"><path d="M21.5 4.5 2.9 11.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5zM8.6 14.4l9.1-5.8c.5-.3.8 0 .5.2l-7.6 6.9-.3 3.2z"/></svg>
           Telegram ile giriş yap
         </button>
@@ -91,9 +435,9 @@
           <a id="tg-open" class="btn btn-ghost" target="_blank" rel="noopener">Telegram'ı tekrar aç</a>
         </div>
         <p id="token-error" class="error" hidden></p>
-        <p class="fine">Giriş için hesap açman ya da şifre belirlemen gerekmez. Telegram adın, sohbet numaran ve takip ettiğin linkler saklanır, başka hiçbir bilgi alınmaz. Hesabını istediğin zaman Ayarlar'dan silebilirsin. <a href="gizlilik.html">Gizlilik ve KVKK</a></p>
-      </div>
-    </section>
+        <p class="fine">Telegram adın, sohbet numaran ve takip ettiğin linkler saklanır, başka hiçbir bilgi alınmaz. Hesabını istediğin zaman Ayarlar'dan silebilirsin. <a href="gizlilik.html">Gizlilik ve KVKK</a></p>
+      </dialog>
+    </div>
 
     <!-- Ürünler -->
     <section id="tab-urunler" class="panel" hidden>

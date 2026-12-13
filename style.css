@@ -20,24 +20,26 @@
 /* ---------- Tokens: açık tema ---------- */
 :root {
   /* Yüzeyler */
-  --bg: #FAFAF9;
+  --bg: #F7F7FC;
   --bg-elevated: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-2: #F4F3F1;
-  --surface-3: #ECEAE7;
-  --border: #E8E6E3;
-  --border-strong: #D6D3CF;
+  --surface-2: #F1F1F8;
+  --surface-3: #E7E7F2;
+  --border: #E4E4EF;
+  --border-strong: #D2D2E2;
   /* Yazı */
-  --ink: #0C0A09;
-  --ink-2: #57534E;
-  --ink-3: #8A847E;
+  --ink: #0B0D1F;
+  --ink-2: #4E5270;
+  --ink-3: #82869F;
   --ink-inverse: #FAFAF9;
-  /* Marka: avcı turuncusu */
-  --accent: #F2541B;
-  --accent-hover: #DE4510;
+  /* Marka: neon mor (mavi → mor → fuşya geçişi) */
+  --accent: #8B35FF;
+  --accent-hover: #7A22F0;
   --accent-ink: #FFFFFF;
-  --accent-soft: #FEEDE6;
-  --accent-ring: rgba(242, 84, 27, .28);
+  --accent-soft: #F1E8FF;
+  --accent-ring: rgba(139, 53, 255, .28);
+  --blue: #287BFF; --violet: #8B35FF; --fuchsia: #E52BFF;
+  --grad: linear-gradient(115deg, #287BFF 0%, #8B35FF 52%, #E52BFF 100%);
   /* Durum */
   --down: #0B8F5F;
   --down-soft: #E3F5EC;
@@ -51,7 +53,7 @@
   --shadow-md: 0 2px 4px rgba(28, 25, 23, .04), 0 8px 24px -6px rgba(28, 25, 23, .08);
   --shadow-lg: 0 4px 8px rgba(28, 25, 23, .04), 0 24px 56px -12px rgba(28, 25, 23, .18);
   --dot: rgba(28, 25, 23, .09);
-  --glass: rgba(250, 250, 249, .78);
+  --glass: rgba(247, 247, 252, .78);
   color-scheme: light;
 
   /* Ölçüler */
@@ -70,30 +72,30 @@
 
 /* ---------- Tokens: koyu tema ---------- */
 :root[data-theme="dark"] {
-  --bg: #09090A; --bg-elevated: #111112; --surface: #111112; --surface-2: #19191B; --surface-3: #232326;
-  --border: #242427; --border-strong: #34343A;
-  --ink: #EDEDEF; --ink-2: #A3A3AA; --ink-3: #6F6F78; --ink-inverse: #09090A;
-  --accent: #FF6A2C; --accent-hover: #FF8048; --accent-soft: #2A160D; --accent-ring: rgba(255, 106, 44, .35);
+  --bg: #080B1C; --bg-elevated: #0E1230; --surface: #0D1129; --surface-2: #151A3B; --surface-3: #1F2550;
+  --border: #1C2146; --border-strong: #2B3164;
+  --ink: #EEF0FF; --ink-2: #A9AECB; --ink-3: #6E7497; --ink-inverse: #080B1C;
+  --accent: #A066FF; --accent-hover: #B585FF; --accent-soft: #221545; --accent-ring: rgba(160, 102, 255, .38);
   --down: #3DD68C; --down-soft: #0F2A1E; --up: #FF6369; --up-soft: #2E1416;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow-md: 0 2px 4px rgba(0, 0, 0, .3), 0 8px 24px -6px rgba(0, 0, 0, .5);
   --shadow-lg: 0 8px 16px rgba(0, 0, 0, .35), 0 24px 64px -12px rgba(0, 0, 0, .7);
   --dot: rgba(255, 255, 255, .07);
-  --glass: rgba(9, 9, 10, .72);
+  --glass: rgba(8, 11, 28, .7);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #09090A; --bg-elevated: #111112; --surface: #111112; --surface-2: #19191B; --surface-3: #232326;
-    --border: #242427; --border-strong: #34343A;
-    --ink: #EDEDEF; --ink-2: #A3A3AA; --ink-3: #6F6F78; --ink-inverse: #09090A;
-    --accent: #FF6A2C; --accent-hover: #FF8048; --accent-soft: #2A160D; --accent-ring: rgba(255, 106, 44, .35);
+    --bg: #080B1C; --bg-elevated: #0E1230; --surface: #0D1129; --surface-2: #151A3B; --surface-3: #1F2550;
+    --border: #1C2146; --border-strong: #2B3164;
+    --ink: #EEF0FF; --ink-2: #A9AECB; --ink-3: #6E7497; --ink-inverse: #080B1C;
+    --accent: #A066FF; --accent-hover: #B585FF; --accent-soft: #221545; --accent-ring: rgba(160, 102, 255, .38);
     --down: #3DD68C; --down-soft: #0F2A1E; --up: #FF6369; --up-soft: #2E1416;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
     --shadow-md: 0 2px 4px rgba(0, 0, 0, .3), 0 8px 24px -6px rgba(0, 0, 0, .5);
     --shadow-lg: 0 8px 16px rgba(0, 0, 0, .35), 0 24px 64px -12px rgba(0, 0, 0, .7);
     --dot: rgba(255, 255, 255, .07);
-    --glass: rgba(9, 9, 10, .72);
+    --glass: rgba(8, 11, 28, .7);
     color-scheme: dark;
   }
 }
@@ -167,10 +169,17 @@ kbd {
 .btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .5; pointer-events: none; }
 .btn-primary {
-  background: var(--accent); color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(0, 0, 0, .12), 0 0 0 1px color-mix(in srgb, var(--accent) 80%, black);
+  background: var(--grad); background-size: 140% 100%; background-position: 0% 50%; color: #fff; overflow: hidden; isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .14), 0 8px 24px -8px rgba(139, 53, 255, .6);
+  transition: background-position var(--d-slow) var(--ease), box-shadow var(--d) var(--ease), transform var(--d-fast) var(--ease);
 }
-.btn-primary:hover { background: var(--accent-hover); color: var(--accent-ink); }
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .38) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform .7s var(--ease);
+}
+.btn-primary:hover { background-position: 100% 50%; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 2px rgba(0, 0, 0, .14), 0 12px 32px -8px rgba(229, 43, 255, .55); }
+.btn-primary:hover::after { transform: translateX(120%); }
 .btn-ghost { background: var(--surface); color: var(--ink); box-shadow: var(--ring), var(--shadow-sm); }
 .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
 .btn-danger { background: transparent; color: var(--up); box-shadow: 0 0 0 1px color-mix(in srgb, var(--up) 30%, transparent); }
@@ -271,7 +280,7 @@ label input { margin-top: 6px; font-weight: 400; }
 .hero h1 { font-size: var(--t-3xl); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; margin-bottom: var(--s-5); }
 .hero h1 em {
   font-style: normal;
-  background: linear-gradient(100deg, var(--accent) 0%, #FF8A3D 30%, #F2366B 60%, var(--accent) 100%);
+  background: linear-gradient(100deg, #287BFF 0%, #8B35FF 35%, #E52BFF 65%, #287BFF 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: shimmer-text 6s var(--ease-in-out) infinite;
@@ -325,7 +334,7 @@ label input { margin-top: 6px; font-weight: 400; }
 /* En çok düşen ürüne ışıklı kenar */
 .product.beam::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 280deg, var(--accent) 330deg, #FFB37A 350deg, transparent 360deg);
+  background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 280deg, #287BFF 320deg, #E52BFF 350deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: beam 4.5s linear infinite;
@@ -372,11 +381,11 @@ label input { margin-top: 6px; font-weight: 400; }
 .fab {
   position: fixed; right: max(var(--s-5), calc((100% - var(--content)) / 2)); bottom: calc(var(--s-6) + env(safe-area-inset-bottom)); z-index: 25;
   display: inline-flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-5) 0 var(--s-4); height: 50px; border: 0; border-radius: var(--r-full);
-  background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; font-size: var(--t-base); cursor: pointer;
+  background: var(--grad); color: var(--accent-ink); font: inherit; font-weight: 600; font-size: var(--t-base); cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 10px 30px -6px var(--accent-ring), 0 2px 6px rgba(0,0,0,.12);
   transition: transform var(--d) var(--ease), background-color var(--d-fast) var(--ease);
 }
-.fab:hover { background: var(--accent-hover); transform: translateY(-2px); }
+.fab:hover { transform: translateY(-2px); }
 .fab:active { transform: scale(.96); }
 .fab svg { width: 20px; height: 20px; stroke-width: 2.4; }
 .fab kbd { background: rgba(255,255,255,.18); color: inherit; box-shadow: none; }

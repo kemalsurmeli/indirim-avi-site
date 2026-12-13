@@ -1,4 +1,5 @@
 import { STORE_GROUPS } from "./stores.js";
+import { initLanding } from "./landing.js";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -621,6 +622,8 @@ async function refresh(showSkeleton = true) {
 
 function showApp() {
   $("#setup").hidden = true;
+  document.body.classList.remove("landing-mode");
+  if ($("#login-dialog").open) $("#login-dialog").close();
   $(".tabs").hidden = false;
   $("#refresh-btn").hidden = false;
   $("#search-btn").hidden = false;
@@ -629,6 +632,7 @@ function showApp() {
 
 function showSetup() {
   $("#setup").hidden = false;
+  document.body.classList.add("landing-mode");
   $(".tabs").hidden = true;
   $("#refresh-btn").hidden = true;
   $("#search-btn").hidden = true;
@@ -668,7 +672,13 @@ async function startLogin() {
   waitLogin(code);
 }
 
+function openLogin() {
+  const d = $("#login-dialog");
+  if (!d.open) d.showModal();
+}
+
 function waitLogin(code) {
+  openLogin();
   $("#tg-login").hidden = true;
   $("#login-wait").hidden = false;
   clearTimeout(pollTimer);
@@ -736,7 +746,15 @@ window.addEventListener("appinstalled", () => {
   toast("İndirim Avı yüklendi! Ana ekranında bulabilirsin.");
 });
 async function install() {
-  if (!deferredInstall) { show("ayarlar"); return; }
+  if (!deferredInstall) {
+    if (!state.user) {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      toast(ios ? "Safari'de Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun." : "Tarayıcı menüsünden (⋮) Uygulamayı yükle ya da Ana ekrana ekle'yi seç.", 6000);
+      return;
+    }
+    show("ayarlar");
+    return;
+  }
   deferredInstall.prompt();
   await deferredInstall.userChoice;
   deferredInstall = null;
@@ -902,6 +920,13 @@ function bind() {
   };
   $("#bookmarklet").onclick = (e) => { e.preventDefault(); toast("Bu düğmeyi yer imleri çubuğuna sürükle."); };
   $("#tg-login").onclick = startLogin;
+  $("[data-close-login]").onclick = () => $("#login-dialog").close();
+  initLanding({
+    onLogin: openLogin,
+    onInstall: install,
+    onTheme: () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"),
+    botLink: () => botUsername().then((b) => (b ? `https://t.me/${b}` : null)).catch(() => null),
+  });
 
   // Tema
   $("#theme-btn").onclick = () => setTheme(effectiveTheme() === "dark" ? "light" : "dark");
