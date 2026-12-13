@@ -1,6 +1,6 @@
 // Giriş öncesi ana sayfanın etkileşimleri: menüler, kaydırınca belirme, 3D eğim, paralaks, sayaçlar.
 // Harici kütüphane yok; hareket azaltma tercihine uyar.
-import { STORE_GROUPS } from "./stores.js?v=11";
+import { STORE_GROUPS } from "./stores.js?v=12";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -18,7 +18,7 @@ export function initLanding({ onLogin, onInstall, onTheme, botLink }) {
   botLink().then((href) => { if (href) $$(".tg-bot-link").forEach((a) => (a.href = href)); else $$(".tg-bot-link").forEach((a) => a.remove()); });
 
   // Mağaza şeridi (logo değil, isim): iki kez yazılır ki kesintisiz dönsün
-  const names = STORE_GROUPS.flatMap((g) => g.stores).slice(0, 28);
+  const names = STORE_GROUPS.flatMap((g) => g.stores).filter(([, u]) => !/hepsiburada\.com/.test(u)).slice(0, 28);
   const track = $("#l-marquee");
   const items = names.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n.replace(/&/g, "&amp;")}</a>`).join("");
   track.innerHTML = items + items.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" ');

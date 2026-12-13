@@ -1,5 +1,5 @@
-import { STORE_GROUPS } from "./stores.js?v=11";
-import { initLanding } from "./landing.js?v=11";
+import { STORE_GROUPS } from "./stores.js?v=12";
+import { initLanding } from "./landing.js?v=12";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -122,7 +122,7 @@ async function callApi(body) {
 }
 
 // Fiyatı otomatik okunamayan siteler sistemde tutulmaz.
-const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com"];
+const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com", "hepsiburada.com"];
 const unsupportedHost = (url) => {
   const h = host(url);
   return UNSUPPORTED_HOSTS.find((d) => h === d || h.endsWith("." + d)) || null;
@@ -410,7 +410,7 @@ function renderStores() {
     const tiles = list.map(([name, url]) => {
       const inner = `<span class="store-logo"><img src="${storeLogo(url)}" alt="" loading="lazy"
           onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'letter',textContent:'${esc(name[0])}'}))"></span>
-        <span class="store-name">${esc(name)}</span>`;
+        <span class="store-name">${esc(name)}</span>${unsupportedHost(url) ? `<span class="store-note">Fiyat takibi yok</span>` : ""}`;
       return editing
         ? `<label class="store${hidden.has(url) ? " off" : ""}"><input type="checkbox" data-store="${esc(url)}" ${hidden.has(url) ? "" : "checked"} aria-label="${esc(name)}">${inner}</label>`
         : `<a class="store" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(name)} sitesine git"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>${inner}</a>`;
