@@ -22,10 +22,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="The Icon">
-  <link rel="stylesheet" href="style.css?v=16">
-  <link rel="stylesheet" href="landing.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="landing.css?v=17">
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -579,8 +579,16 @@
     <form method="dialog" id="add-form">
       <h2 id="add-title">Parça ekle</h2>
       <p class="muted" id="add-note" hidden></p>
+      <div id="add-pick">
+        <p class="pick-step"><b>1</b>Mağazayı seç, beğendiğin ürünü bul</p>
+        <div id="add-stores" class="pick-grid" aria-label="Mağazalar"></div>
+        <p class="pick-step"><b>2</b>Ürünün linkini kopyala, buraya yapıştır</p>
+      </div>
       <label id="add-url-wrap"><span id="add-url-label">Ürün linki</span>
-        <input id="add-url" type="url" inputmode="url" placeholder="https://www.zara.com/tr/..." required>
+        <span class="paste-row">
+          <input id="add-url" type="url" inputmode="url" placeholder="https://www.zara.com/tr/..." required>
+          <button type="button" class="btn btn-ghost" id="add-paste" hidden>Yapıştır</button>
+        </span>
       </label>
       <p class="site-chip" id="add-site" hidden></p>
       <label><span id="add-name-label">Kısa ad <span class="muted">(isteğe bağlı)</span></span>

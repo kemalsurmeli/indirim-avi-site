@@ -1,6 +1,6 @@
-import { STORE_GROUPS } from "./stores.js?v=16";
-import { initLanding } from "./landing.js?v=16";
-import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=16";
+import { STORE_GROUPS } from "./stores.js?v=17";
+import { initLanding } from "./landing.js?v=17";
+import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=17";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -665,6 +665,9 @@ function openAdd({ mode = "urun", url = "", name = "", note = "" } = {}) {
   $("#add-target-wrap").hidden = mode !== "urun";
   $("#add-manual").hidden = !manual;
   $("#add-switch").hidden = mode !== "urun";
+  $("#add-pick").hidden = mode !== "urun";
+  $("#add-paste").hidden = mode === "kupon" || !navigator.clipboard?.readText;
+  if (mode === "urun") renderPickStores();
   $("#add-note").hidden = !note && !manual;
   $("#add-note").textContent = note || "Linki okunamayan mağazalardaki (H&M, Koton, Nike gibi) parçaları böyle ekleyebilirsin. Fiyat takibi yapılmaz ama kombinlerde kullanılır.";
   $("#add-url").required = !manual;
@@ -683,7 +686,28 @@ function openAdd({ mode = "urun", url = "", name = "", note = "" } = {}) {
   $("#add-error").hidden = true;
   updateSiteChip();
   $("#add-dialog").showModal();
-  if (!url) setTimeout(() => $("#add-url").focus(), 50);
+  if (!url && (mode !== "urun" || matchMedia("(hover: hover)").matches)) setTimeout(() => $(mode === "elle" ? "#add-name" : "#add-url").focus(), 50);
+}
+
+// Parça ekle penceresindeki mağaza listesi: basınca mağaza yeni sekmede açılır
+function renderPickStores() {
+  const list = STORE_GROUPS.flatMap((g) => g.stores).filter(([, u]) => !state.hiddenStores.has(u));
+  $("#add-stores").innerHTML = list.map(([name, url]) => `<a class="pick-store${state.pickStore === name ? " on" : ""}" href="${esc(url)}" target="_blank" rel="noopener" data-pick="${esc(name)}">
+      <span class="store-logo"><img src="${storeLogo(url)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'letter',textContent:'${esc(name[0])}'}))"></span>
+      <span class="pick-name">${esc(name)}</span>${unsupportedHost(url) ? `<span class="pick-note">elle</span>` : ""}</a>`).join("");
+}
+
+async function pasteLink() {
+  try {
+    const text = await navigator.clipboard.readText();
+    const url = extractUrl(text);
+    if (!url) { toast("Panoda bir link bulamadım. Ürün sayfasında linki kopyalayıp tekrar dene."); return; }
+    $("#add-url").value = url;
+    updateSiteChip();
+  } catch {
+    toast("Tarayıcı yapıştırmaya izin vermedi. Linki kutuya uzun basıp yapıştırabilirsin.");
+    $("#add-url").focus();
+  }
 }
 
 function updateSiteChip() {
@@ -1162,6 +1186,14 @@ function bind() {
     const card = e.target.closest(".product");
     if (card?.dataset.url) openDetail(card.dataset.url);
   };
+  $("#add-paste").onclick = pasteLink;
+  $("#add-stores").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-pick]");
+    if (!a) return;
+    state.pickStore = a.dataset.pick;
+    $$(".pick-store", $("#add-stores")).forEach((x) => x.classList.toggle("on", x === a));
+    $("#add-url").placeholder = `${a.dataset.pick} ürün linkini buraya yapıştır`;
+  });
   $("#add-switch").onclick = () => openAdd({ mode: "elle", url: cleanUrl($("#add-url").value), name: $("#add-name").value.trim() });
   $("#kombin-base").onclick = (e) => {
     const b = e.target.closest("[data-base]");
@@ -1315,6 +1347,8 @@ async function start() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
+  // Mağazadan dönünce link kutusuna odaklan
+  if ($("#add-dialog").open && state.addMode === "urun" && !$("#add-url").value) setTimeout(() => $("#add-url").focus(), 100);
   if (waitLogin.tick) waitLogin.tick();
   else if (state.user && state.config) refresh(false).catch(() => {});
 });

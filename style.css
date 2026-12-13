@@ -728,3 +728,20 @@ label select { margin-top: 6px; font-weight: 400; width: 100%; }
   .grid-2 { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+/* Parça ekle: mağazadan seç */
+#add-pick[hidden] { display: none; }
+.pick-step { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); margin: 0 0 var(--s-2); }
+.pick-step b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--grad); }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; padding: 4px; margin: 0 -4px var(--s-4); overscroll-behavior: contain; }
+.pick-store { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: var(--r-md); text-decoration: none; color: var(--ink-2);
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow var(--d-fast) var(--ease), transform var(--d-fast) var(--ease); }
+.pick-store:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-sm); }
+.pick-store.on { box-shadow: 0 0 0 2px var(--accent); color: var(--ink); }
+.pick-store .store-logo { width: 40px; height: 40px; border-radius: 12px; }
+.pick-store .store-logo img { width: 24px; height: 24px; }
+.pick-name { font-size: 11.5px; font-weight: 550; line-height: 1.2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pick-note { position: absolute; top: 4px; right: 4px; font-size: 9.5px; font-weight: 600; padding: 1px 5px; border-radius: var(--r-full); color: var(--ink-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.paste-row { display: flex; gap: var(--s-2); align-items: center; margin-top: 6px; }
+.paste-row input { margin-top: 0; flex: 1; min-width: 0; }
+.paste-row .btn { flex: none; }
