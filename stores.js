@@ -31,7 +31,6 @@ export const STORE_GROUPS = [
     title: "Online alışveriş ve pazaryerleri",
     stores: [
       ["Amazon", "https://www.amazon.com.tr"],
-      ["Hepsiburada", "https://www.hepsiburada.com"],
       ["Trendyol", "https://www.trendyol.com"],
       ["n11", "https://www.n11.com"],
       ["Çiçeksepeti", "https://www.ciceksepeti.com"],
@@ -52,7 +51,6 @@ export const STORE_GROUPS = [
     stores: [
       ["Migros", "https://www.migros.com.tr"],
       ["CarrefourSA", "https://www.carrefoursa.com"],
-      ["A101", "https://www.a101.com.tr"],
       ["ŞOK", "https://www.sokmarket.com.tr"],
       ["BİM", "https://www.bim.com.tr"],
       ["Getir", "https://www.getir.com"],
