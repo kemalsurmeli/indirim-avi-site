@@ -1,6 +1,6 @@
 // Uygulama kabuğunu önbelleğe alır; GitHub verisi her zaman ağdan gelir.
-const CACHE = "indirim-avi-v8";
-const SHELL = ["./", "index.html", "style.css", "landing.css", "app.js", "landing.js", "stores.js", "vendor/supabase.js", "gizlilik.html", "fonts/Geist-Variable.woff2", "fonts/GeistMono-Variable.woff2", "manifest.webmanifest",
+const CACHE = "indirim-avi-v9";
+const SHELL = ["./", "index.html", "style.css?v=9", "landing.css?v=9", "app.js?v=9", "landing.js?v=9", "stores.js?v=9", "vendor/supabase.js", "gizlilik.html", "fonts/Geist-Variable.woff2", "fonts/GeistMono-Variable.woff2", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png"];
 
 self.addEventListener("install", (e) => {
@@ -15,7 +15,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // Ağ öncelikli: yeni sürüm hemen gelsin, çevrimdışıyken önbellekten açılsın
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: "no-cache" }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;

@@ -1,5 +1,5 @@
-import { STORE_GROUPS } from "./stores.js";
-import { initLanding } from "./landing.js";
+import { STORE_GROUPS } from "./stores.js?v=9";
+import { initLanding } from "./landing.js?v=9";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -911,7 +911,9 @@ function bind() {
   });
   const logout = async () => {
     if (!confirm("Bu cihazdan çıkış yapılsın mı? Ürün listen silinmez.")) return;
-    await sb.auth.signOut();
+    // Sadece bu cihazdan çık: ağ hatası olsa bile oturum kesin kapanır
+    await sb.auth.signOut({ scope: "local" }).catch(() => {});
+    if (state.user) { state.user = null; state.config = null; showSetup(); }
     scrollTo(0, 0);
   };
   $("#logout").onclick = logout;
