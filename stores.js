@@ -44,8 +44,6 @@ export const STORE_GROUPS = [
       ["English Home", "https://www.englishhome.com"],
       ["Dolap", "https://www.dolap.com"],
       ["Gardrops", "https://www.gardrops.com"],
-      ["sahibinden", "https://www.sahibinden.com"],
-      ["letgo", "https://www.letgo.com"],
       ["Etsy", "https://www.etsy.com"],
     ],
   },

@@ -1,5 +1,5 @@
-import { STORE_GROUPS } from "./stores.js?v=10";
-import { initLanding } from "./landing.js?v=10";
+import { STORE_GROUPS } from "./stores.js?v=11";
+import { initLanding } from "./landing.js?v=11";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -121,15 +121,29 @@ async function callApi(body) {
   return data;
 }
 
+// Fiyatı otomatik okunamayan siteler sistemde tutulmaz.
+const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com"];
+const unsupportedHost = (url) => {
+  const h = host(url);
+  return UNSUPPORTED_HOSTS.find((d) => h === d || h.endsWith("." + d)) || null;
+};
+
 async function preview(url) {
+  let res;
   try {
-    const res = await callApi({ action: "preview", url });
-    await refresh(false);
-    if (res?.price) toast(`İlk fiyat: ${fmtTL(res.price)}. Değişince Telegram'dan haber vereceğim.`, 5000);
-    else if (res?.reason) toast(res.reason, 5000);
+    res = await callApi({ action: "preview", url });
   } catch {
-    /* düzenli kontrol halleder */
+    return; /* bağlantı sorunu: düzenli kontrol halleder */
   }
+  if (res && res.ok === false && !res.price) {
+    // Bu siteden fiyat okunamadı: ürünü takipten çıkar ve nedenini söyle
+    await sb.from("products").delete().eq("url", url);
+    await refresh(false);
+    toast(`${host(url)} sitesinden fiyat otomatik okunamıyor, bu yüzden ürünü ekleyemedim. Site, otomatik ziyaretleri engelliyor ya da fiyatı sayfada göstermiyor olabilir.`, 8000);
+    return;
+  }
+  await refresh(false);
+  if (res?.price) toast(`İlk fiyat: ${fmtTL(res.price)}. Değişince Telegram'dan haber vereceğim.`, 5000);
 }
 
 /* ---------- ekranlar ---------- */
@@ -226,11 +240,11 @@ function renderProducts() {
       : `<div class="price pending">${v.rec.son_hata ? "Fiyat okunamadı" : "İlk kontrol bekleniyor…"}</div>`;
     const dropped = v.price != null && v.first && v.price < v.first;
     const oldHtml = dropped ? `<div class="old-price">${fmtTL(v.first)}</div>` : "";
-    return `<button class="product reveal${v.item.url === beamUrl ? " beam" : ""}" style="--i:${Math.min(i, 12)}" data-url="${esc(v.item.url)}">
-      <div class="product-head">
+    return `<div class="product reveal${v.item.url === beamUrl ? " beam" : ""}" role="button" tabindex="0" aria-label="${esc(v.name)} ayrıntıları" style="--i:${Math.min(i, 12)}" data-url="${esc(v.item.url)}">
+      <a class="product-head product-link" href="${esc(v.item.url)}" target="_blank" rel="noopener" title="Ürün sayfasını aç">
         ${thumb(v.item.url, v.rec.resim)}
-        <div><div class="product-name">${esc(v.name)}</div><div class="product-site">${esc(host(v.item.url))}</div></div>
-      </div>
+        <div><div class="product-name">${esc(v.name)}</div><div class="product-site">${esc(host(v.item.url))} <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></div></div>
+      </a>
       <div class="price-row"><div class="price-stack">${oldHtml}${priceHtml}</div>${v.price != null ? changeBadge(v.totalChange) : ""}</div>
       ${sparkline(v.hist, dropped)}
       <div class="meta">
@@ -239,7 +253,7 @@ function renderProducts() {
         ${v.rec.son_hata && v.price != null ? `<span class="badge warn">Son kontrolde hata</span>` : ""}
         <span>${v.rec.son_kontrol ? ago(v.rec.son_kontrol) : v.rec.son_hata ? (/403/.test(v.rec.son_hata) ? "Site otomatik kontrolü engelledi" : "Sayfa okunamadı") : "henüz kontrol edilmedi"}</span>
       </div>
-    </button>`;
+    </div>`;
   }).join("");
 }
 
@@ -508,6 +522,11 @@ async function submitAdd() {
   const mode = state.addMode;
   const listKey = mode === "urun" ? "urunler" : "kupon_sayfalari";
   if (state.config[listKey].some((p) => p.url === url)) { err.textContent = "Bu link zaten takipte."; err.hidden = false; return false; }
+  if (mode === "urun" && unsupportedHost(url)) {
+    err.textContent = `${unsupportedHost(url)} otomatik fiyat takibini desteklemiyor (site otomatik ziyaretleri engelliyor), bu yüzden eklenemez.`;
+    err.hidden = false;
+    return false;
+  }
   $("#add-submit").disabled = true;
   try {
     if (mode === "urun") {
@@ -518,7 +537,7 @@ async function submitAdd() {
     $("#add-dialog").close();
     await refresh(false);
     if (mode === "urun") {
-      toast("Eklendi! Fiyatı okunuyor…", 4000);
+      toast("Eklendi! Ürün sayfası okunuyor…", 6000);
       preview(url);
     } else {
       toast("Kupon sayfası eklendi. Yeni kampanya çıkınca haber vereceğim.", 4500);
@@ -886,8 +905,13 @@ function bind() {
     await submitAdd();
   });
   $("#products").onclick = (e) => {
+    if (e.target.closest("a")) return; // ürün adı / görseli: mağaza sayfası yeni sekmede açılır
     const card = e.target.closest(".product");
     if (card) openDetail(card.dataset.url);
+  };
+  $("#products").onkeydown = (e) => {
+    const card = e.target.classList?.contains("product") ? e.target : null;
+    if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDetail(card.dataset.url); }
   };
   $("#coupons").onclick = async (e) => {
     const btn = e.target.closest("[data-del-coupon]");
