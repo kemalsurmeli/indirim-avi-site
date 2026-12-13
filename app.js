@@ -1,6 +1,6 @@
-import { STORE_GROUPS } from "./stores.js?v=17";
-import { initLanding } from "./landing.js?v=17";
-import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=17";
+import { STORE_GROUPS } from "./stores.js?v=18";
+import { initLanding } from "./landing.js?v=18";
+import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=18";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
