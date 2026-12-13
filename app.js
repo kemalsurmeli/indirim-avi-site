@@ -1,5 +1,5 @@
-import { STORE_GROUPS } from "./stores.js?v=13";
-import { initLanding } from "./landing.js?v=13";
+import { STORE_GROUPS } from "./stores.js?v=14";
+import { initLanding } from "./landing.js?v=14";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -122,7 +122,7 @@ async function callApi(body) {
 }
 
 // Fiyatı otomatik okunamayan siteler sistemde tutulmaz.
-const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com", "hepsiburada.com", "a101.com.tr"];
+const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com", "hepsiburada.com", "a101.com.tr", "adidas.com.tr", "defacto.com.tr", "koton.com", "hm.com", "n11.com", "ciceksepeti.com", "pazarama.com", "koctas.com.tr", "teknosa.com", "mediamarkt.com.tr", "vatanbilgisayar.com", "dolap.com", "gardrops.com", "etsy.com", "carrefoursa.com", "getir.com", "happy.com.tr", "istegelsin.com", "skechers.com.tr", "vans.com.tr", "watsons.com.tr", "sephora.com.tr", "eveshop.com.tr", "tommy.com.tr", "puma.com.tr", "damat.com.tr", "amazon.com.tr", "nike.com", "sokmarket.com.tr", "bim.com.tr"];
 const unsupportedHost = (url) => {
   const h = host(url);
   return UNSUPPORTED_HOSTS.find((d) => h === d || h.endsWith("." + d)) || null;
