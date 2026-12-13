@@ -1,7 +1,7 @@
 {
-  "name": "İndirim Avı",
-  "short_name": "İndirim Avı",
-  "description": "Fiyat düşünce ve yeni kupon çıkınca haber verir.",
+  "name": "The Icon",
+  "short_name": "The Icon",
+  "description": "Gardırobuna yakışan kombinleri fiyatlarıyla önerir, fiyat düşünce haber verir.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

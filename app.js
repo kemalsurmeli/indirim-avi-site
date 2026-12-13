@@ -1,6 +1,6 @@
-import { STORE_GROUPS } from "./stores.js?v=15";
-import { initLanding } from "./landing.js?v=15";
-import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=15";
+import { STORE_GROUPS } from "./stores.js?v=16";
+import { initLanding } from "./landing.js?v=16";
+import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=16";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -769,7 +769,7 @@ function renderSettings() {
   $("#only-drops").checked = !!a.sadece_indirimler;
   $("#min-pct").value = a.min_degisim_yuzde ?? 1;
   const tgName = state.profile?.telegram_name;
-  $("#conn-info").textContent = `${tgName ? tgName + " olarak" : "Telegram ile"} giriş yaptın. Bildirimler Telegram'daki İndirim Avı botundan gelir.`;
+  $("#conn-info").textContent = `${tgName ? tgName + " olarak" : "Telegram ile"} giriş yaptın. Bildirimler Telegram'daki The Icon botundan gelir.`;
   const base = new URL("./", location.href).href;
   $("#bookmarklet").href =
     `javascript:(()=>{window.open('${base}?ekle='+encodeURIComponent(location.href)+'&ad='+encodeURIComponent(document.title.slice(0,80)))})()`;
@@ -777,7 +777,7 @@ function renderSettings() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   $("#ios-install").hidden = !ios || standalone || !!deferredInstall;
   $("#android-install").hidden = ios || standalone || !!deferredInstall || !/android/i.test(navigator.userAgent);
-  if (standalone) $("#install-text").textContent = "✓ İndirim Avı bu cihazda uygulama olarak yüklü.";
+  if (standalone) $("#install-text").textContent = "✓ The Icon bu cihazda uygulama olarak yüklü.";
 }
 
 // Linkten mağaza adı: listede varsa adı, yoksa alan adı
@@ -1004,7 +1004,7 @@ window.addEventListener("appinstalled", () => {
   deferredInstall = null;
   $("#install-btn").hidden = true;
   $("#install-btn-2").hidden = true;
-  toast("İndirim Avı yüklendi! Ana ekranında bulabilirsin.");
+  toast("The Icon yüklendi! Ana ekranında bulabilirsin.");
 });
 async function install() {
   if (!deferredInstall) {
