@@ -558,6 +558,36 @@ function errorText(e) {
   return `Bir sorun oldu (${e?.message || e}).`;
 }
 
+// "Kontrol et": tüm ürünlerini şimdi sunucuda okut, değişen varsa Telegram'dan haber gelir.
+let checking = false;
+async function checkNow() {
+  if (checking) return;
+  if (!state.config?.urunler.length) { toast("Önce bir ürün ekle, sonra kontrol edebilirim."); return; }
+  checking = true;
+  const btns = [$("#check-btn"), $("#refresh-btn")];
+  btns.forEach((b) => { b.classList.add("spinning"); b.disabled = true; b.setAttribute("aria-busy", "true"); });
+  const label = $("#check-btn span");
+  label.textContent = "Kontrol ediliyor…";
+  try {
+    const res = await callApi({ action: "check_now" });
+    await refresh(false);
+    if (!res?.ok) toast(res?.reason || "Şu an kontrol edilemedi.", 5000);
+    else {
+      const parts = [`${res.checked} ürün kontrol edildi`];
+      parts.push(res.changed ? `${res.changed} üründe fiyat değişti, Telegram'a haber gitti` : "fiyat değişmemiş");
+      if (res.failed) parts.push(`${res.failed} site okunamadı`);
+      if (res.checked < res.total) parts.push("kalanlar düzenli kontrolde bakılacak");
+      toast(parts.join(", ") + ".", 6000);
+    }
+  } catch (e) {
+    toast(errorText(e), 5000);
+  } finally {
+    checking = false;
+    label.textContent = "Kontrol et";
+    btns.forEach((b) => { b.classList.remove("spinning"); b.disabled = false; b.removeAttribute("aria-busy"); });
+  }
+}
+
 async function guarded(fn) {
   try { await fn(); } catch (e) { toast(errorText(e), 5000); }
 }
@@ -757,7 +787,7 @@ function cmdkActions() {
     { group: "Komutlar", label: "Kupon sayfası ekle", icon: "🎟️", run: () => { show("kuponlar"); openAdd({ mode: "kupon" }); } },
     { group: "Komutlar", label: effectiveTheme() === "dark" ? "Açık temaya geç" : "Koyu temaya geç", icon: "🌓", run: () => setTheme(effectiveTheme() === "dark" ? "light" : "dark") },
     { group: "Komutlar", label: "Sistem temasını kullan", icon: "💻", run: () => setTheme("system") },
-    { group: "Komutlar", label: "Listeyi yenile", icon: "🔄", run: () => refresh(false).then(() => toast("Güncellendi.")) },
+    { group: "Komutlar", label: "Fiyatları şimdi kontrol et", icon: "🔄", run: checkNow },
     nav("urunler", "Ürünler", "🏷️"), nav("magazalar", "Mağazalar", "🏬"), nav("kuponlar", "Kuponlar", "🎟️"), nav("ayarlar", "Ayarlar", "⚙️"),
   ];
 }
@@ -824,7 +854,8 @@ function bind() {
   });
   $("#install-btn").onclick = install;
   $("#install-btn-2").onclick = install;
-  $("#refresh-btn").onclick = () => guarded(async () => { await refresh(false); toast("Güncellendi."); });
+  $("#refresh-btn").onclick = checkNow;
+  $("#check-btn").onclick = checkNow;
   $("#search").oninput = renderProducts;
   $("#sort").onchange = renderProducts;
   $("#add-url").oninput = updateSiteChip;

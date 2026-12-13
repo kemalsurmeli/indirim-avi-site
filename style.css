@@ -178,6 +178,10 @@ kbd {
 .btn-icon { width: 38px; padding: 0; }
 .btn .kbd-hint { margin-left: var(--s-1); }
 .btn.spinning svg { animation: spin .9s linear infinite; }
+.toolbar .check-btn { flex: none; gap: 8px; height: auto; }
+.check-btn svg { width: 16px; height: 16px; }
+.check-btn[disabled] { opacity: .75; cursor: progress; }
+@media (max-width: 640px) { .check-btn span { display: none; } .check-btn { padding-inline: 12px; } }
 .btn-search { color: var(--ink-3); min-width: 200px; justify-content: flex-start; }
 .btn-search .kbd-hint { margin-left: auto; }
 
