@@ -1,6 +1,6 @@
 // Uygulama kabuğunu önbelleğe alır; GitHub verisi her zaman ağdan gelir.
-const CACHE = "indirim-avi-v9";
-const SHELL = ["./", "index.html", "style.css?v=9", "landing.css?v=9", "app.js?v=9", "landing.js?v=9", "stores.js?v=9", "vendor/supabase.js", "gizlilik.html", "fonts/Geist-Variable.woff2", "fonts/GeistMono-Variable.woff2", "manifest.webmanifest",
+const CACHE = "indirim-avi-v10";
+const SHELL = ["./", "index.html", "style.css?v=10", "landing.css?v=10", "app.js?v=10", "landing.js?v=10", "stores.js?v=10", "vendor/supabase.js", "gizlilik.html", "fonts/Geist-Variable.woff2", "fonts/GeistMono-Variable.woff2", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png"];
 
 self.addEventListener("install", (e) => {

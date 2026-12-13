@@ -1,5 +1,5 @@
-import { STORE_GROUPS } from "./stores.js?v=9";
-import { initLanding } from "./landing.js?v=9";
+import { STORE_GROUPS } from "./stores.js?v=10";
+import { initLanding } from "./landing.js?v=10";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -780,7 +780,7 @@ function countUp(el, to, format, from = 0) {
 /* ---------- tema ---------- */
 const THEME_KEY = "indirim-avi-tema";
 const darkMq = matchMedia("(prefers-color-scheme: dark)");
-const effectiveTheme = () => document.documentElement.dataset.theme || (darkMq.matches ? "dark" : "light");
+const effectiveTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
 function setTheme(mode) {
   const root = document.documentElement;

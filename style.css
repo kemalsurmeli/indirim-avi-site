@@ -84,8 +84,8 @@
   --glass: rgba(8, 11, 28, .7);
   color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+/* Seçim yapılmadıysa uygulama da koyu neon temada açılır */
+:root:not([data-theme="light"]) {
     --bg: #080B1C; --bg-elevated: #0E1230; --surface: #0D1129; --surface-2: #151A3B; --surface-3: #1F2550;
     --border: #1C2146; --border-strong: #2B3164;
     --ink: #EEF0FF; --ink-2: #A9AECB; --ink-3: #6E7497; --ink-inverse: #080B1C;
@@ -98,7 +98,6 @@
     --glass: rgba(8, 11, 28, .7);
     color-scheme: dark;
   }
-}
 
 /* ---------- Temel ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -199,10 +198,8 @@ kbd {
 .theme-toggle .moon { position: absolute; opacity: 0; transform: rotate(-90deg) scale(.6); }
 :root[data-theme="dark"] .theme-toggle .sun { opacity: 0; transform: rotate(90deg) scale(.6); }
 :root[data-theme="dark"] .theme-toggle .moon { opacity: 1; transform: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme-toggle .sun { opacity: 0; transform: rotate(90deg) scale(.6); }
-  :root:not([data-theme="light"]) .theme-toggle .moon { opacity: 1; transform: none; }
-}
+:root:not([data-theme="light"]) .theme-toggle .sun { opacity: 0; transform: rotate(90deg) scale(.6); }
+:root:not([data-theme="light"]) .theme-toggle .moon { opacity: 1; transform: none; }
 
 /* ---------- Sekmeler ---------- */
 .tabs {
@@ -630,3 +627,13 @@ dialog.cmdk { margin-top: 12vh; padding: 0; width: min(560px, calc(100% - 24px))
 .btn-logout { gap: 6px; padding: 0 12px; }
 .btn-logout:hover { color: var(--up); }
 @media (max-width: 640px) { .btn-logout .label { display: none; } .btn-logout { width: 38px; padding: 0; } }
+
+/* Telefonda üst çubuk taşmasın: Telefona indir yalnızca simge */
+@media (max-width: 640px) {
+  .brand span { white-space: nowrap; }
+  .topbar { gap: var(--s-2); padding-inline: var(--s-4); }
+  .topbar-actions { gap: 6px; }
+  #install-btn { width: 38px; padding: 0; font-size: 0; gap: 0; }
+  #install-btn svg { width: 18px; height: 18px; }
+}
+@media (max-width: 380px) { .brand span { display: none; } }

@@ -88,7 +88,7 @@ body.landing-mode main { max-width: none; padding: 0; margin: 0; }
 .l-nav.hide { transform: translateY(-100%); }
 .l-nav-inner { max-width: var(--l-max); margin: 0 auto; display: flex; align-items: center; gap: 20px; }
 .landing .brand { color: var(--l-ink); font-size: 1.2rem; }
-.landing .brand img { border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 20px -6px rgba(242, 84, 27, .55); }
+.landing .brand img { border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 20px -6px rgba(139, 53, 255, .6); }
 .l-links { display: flex; align-items: center; gap: 4px; margin: 0 auto; padding: 5px; border-radius: 16px; background: var(--l-glass); box-shadow: 0 0 0 1px var(--l-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .l-links > a, .l-drop > button {
   position: relative; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 11px; border: 0; background: none;
@@ -376,7 +376,7 @@ body.landing-mode main { max-width: none; padding: 0; margin: 0; }
 .l-login[open] { animation: l-pop .35s var(--ease); }
 .l-login::backdrop { background: rgba(5, 6, 20, .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .l-login .close-x { position: absolute; top: 14px; right: 14px; }
-.l-login-logo { border-radius: 16px; box-shadow: 0 10px 30px -8px rgba(242, 84, 27, .6); }
+.l-login-logo { border-radius: 16px; box-shadow: 0 10px 30px -8px rgba(139, 53, 255, .65); }
 .l-login h2 { margin: 16px 0 8px; font-size: 1.4rem; letter-spacing: -.03em; }
 .l-login > p { color: var(--l-ink-2); margin: 0 0 22px; }
 .l-login .btn-telegram { width: 100%; }
@@ -452,7 +452,5 @@ body.landing-mode main { max-width: none; padding: 0; margin: 0; }
 :root[data-theme="light"] .l-faq a { color: #7A22F0; }
 
 /* Uygulama ekranında (giriş sonrası) aynı kimlik: üstte hafif neon ışık */
-:root[data-theme="dark"] body:not(.landing-mode) { background-image: radial-gradient(900px 480px at 50% -160px, rgba(139, 53, 255, .22), transparent 70%), radial-gradient(700px 400px at 0% 0%, rgba(40, 123, 255, .1), transparent 70%); background-repeat: no-repeat; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) body:not(.landing-mode) { background-image: radial-gradient(900px 480px at 50% -160px, rgba(139, 53, 255, .22), transparent 70%), radial-gradient(700px 400px at 0% 0%, rgba(40, 123, 255, .1), transparent 70%); background-repeat: no-repeat; }
-}
+:root:not([data-theme="light"]) body:not(.landing-mode) { background-image: radial-gradient(900px 480px at 50% -160px, rgba(139, 53, 255, .22), transparent 70%), radial-gradient(700px 400px at 0% 0%, rgba(40, 123, 255, .1), transparent 70%); background-repeat: no-repeat; }
+

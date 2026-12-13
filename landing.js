@@ -1,6 +1,6 @@
 // Giriş öncesi ana sayfanın etkileşimleri: menüler, kaydırınca belirme, 3D eğim, paralaks, sayaçlar.
 // Harici kütüphane yok; hareket azaltma tercihine uyar.
-import { STORE_GROUPS } from "./stores.js?v=9";
+import { STORE_GROUPS } from "./stores.js?v=10";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
