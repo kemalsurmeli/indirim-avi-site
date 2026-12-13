@@ -745,3 +745,20 @@ label select { margin-top: 6px; font-weight: 400; width: 100%; }
 .paste-row { display: flex; gap: var(--s-2); align-items: center; margin-top: 6px; }
 .paste-row input { margin-top: 0; flex: 1; min-width: 0; }
 .paste-row .btn { flex: none; }
+
+/* Kombinde katalogdan gelen gerçek ürünler */
+.ki-catalog { grid-template-columns: 64px 1fr auto; align-items: center; }
+.ki-photo { width: 64px; height: 80px; border-radius: var(--r-sm); overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); display: block; }
+.ki-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ki-photo.noimg { background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); }
+.ki-catalog .ki-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ki-go { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; margin-top: 2px; }
+.ki-go:hover { text-decoration: underline; }
+
+.kombin-collage { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 3px; }
+.kombin-collage.n3 span:first-child { grid-row: span 2; }
+.kombin-collage.n2 { grid-template-columns: 1fr; }
+.kombin-collage span { position: relative; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; }
+.kombin-collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kombin-collage .sw-tile em { font-style: normal; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.kombin-visual [data-draw] { z-index: 2; box-shadow: 0 10px 30px -8px rgba(0,0,0,.5); }

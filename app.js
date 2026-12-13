@@ -1,6 +1,6 @@
-import { STORE_GROUPS } from "./stores.js?v=18";
-import { initLanding } from "./landing.js?v=18";
-import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=18";
+import { STORE_GROUPS } from "./stores.js?v=19";
+import { initLanding } from "./landing.js?v=19";
+import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=19";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -25,6 +25,7 @@ const state = {
   kombinBase: null,
   kombinShuffle: 0,
   kombinImages: {},
+  catalog: {},
 };
 const TABS = ["urunler", "kombin", "magazalar", "kuponlar", "ayarlar"];
 
@@ -354,7 +355,9 @@ function renderKombin() {
   }).join("");
   const base = items.find((w) => w.key === state.kombinBase);
   if (!gender) { $("#kombins").innerHTML = `<div class="empty"><p>Önce kombinleri kimin için hazırlayacağımı seç.</p><button class="btn btn-primary" data-ask-gender>Seç</button></div>`; return; }
-  const outfits = buildOutfits(base, state.wardrobe.filter((w) => w.category), gender, state.kombinShuffle);
+  const cat = state.catalog[gender];
+  if (cat === undefined) { loadCatalog(gender); }
+  const outfits = buildOutfits(base, state.wardrobe.filter((w) => w.category), gender, state.kombinShuffle, cat || null);
   state.outfits = outfits;
   $("#kombins").innerHTML = outfits.map((o, oi) => {
     const known = o.items.filter((i) => i.price != null);
@@ -365,7 +368,9 @@ function renderKombin() {
       <header class="kombin-head"><div><h3>${esc(o.title)}</h3><p class="muted">${esc(o.note)}</p></div></header>
       <div class="kombin-visual" data-o="${oi}">
         ${img ? `<img src="${esc(img)}" alt="${esc(o.title)} kombin, yapay zeka çizimi" referrerpolicy="no-referrer">`
-              : `<div class="kombin-swatches" aria-hidden="true">${o.items.map((i) => `<i style="background:${colorOf(i.color)?.hex || "var(--surface-2)"}"></i>`).join("")}</div>
+              : `<div class="kombin-collage n${Math.min(o.items.length, 4)}" aria-hidden="true">${o.items.slice(0, 4).map((i) => i.image
+                  ? `<span><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.background='${colorOf(i.color)?.hex || "var(--surface-2)"}';this.remove()"></span>`
+                  : `<span class="sw-tile" style="background:${colorOf(i.color)?.hex || "var(--surface-2)"}"><em>${esc(CATEGORIES[i.category] || "")}</em></span>`).join("")}</div>
                  <button type="button" class="btn btn-primary btn-sm" data-draw="${oi}">🪄 Mankende gör</button>`}
         ${img ? `<p class="ai-note">Yapay zeka çizimi, ürünler farklı görünebilir.</p>` : ""}
       </div>
@@ -375,15 +380,36 @@ function renderKombin() {
   }).join("");
 }
 
+// Kombin kataloğu: seçilen cinsiyet ve unisex ürünler, tür başına en yeni 300 ürün (oturum boyunca saklanır)
+async function loadCatalog(gender) {
+  state.catalog[gender] = null;
+  try {
+    const cats = ["ust", "alt", "dis", "elbise", "ayakkabi"];
+    const parts = await Promise.all(cats.map((c) => sb.from("catalog").select("url,store,title,image,price,category,color,gender")
+      .eq("category", c).in("gender", [gender, "unisex"]).order("updated_at", { ascending: false }).limit(300).then(must)));
+    state.catalog[gender] = parts.flat().sort(() => Math.random() - 0.5);
+  } catch {
+    state.catalog[gender] = [];
+  }
+  if (state.tab === "kombin" && state.profile?.gender === gender) renderKombin();
+}
+
 function kombinItem(i) {
   const c = colorOf(i.color);
   const sw = `<i class="sw" style="background:${c?.hex || "var(--surface-2)"}"></i>`;
-  const label = i.role === "base" ? "Seçtiğin parça" : i.role === "own" ? "Gardırobundan" : CATEGORIES[i.category];
+  const label = i.role === "base" ? "Seçtiğin parça" : i.role === "own" ? "Gardırobundan" : i.role === "catalog" ? `${CATEGORIES[i.category]} · ${i.store}` : CATEGORIES[i.category];
   const name = i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.name)}</a>` : esc(i.name);
   const right = i.role === "suggest"
     ? `<span class="muted">fiyat mağazada</span>`
     : `<b>${i.price != null ? fmtTL(i.price) : "—"}</b>`;
   const links = i.links ? `<div class="kombin-links"><span class="muted">Benzerine bak:</span>${i.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.store)} ↗</a>`).join("")}</div>` : "";
+  if (i.role === "catalog") {
+    return `<li class="ki ki-catalog"><a class="ki-photo" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="${esc(i.name)} ürününe git">
+        <img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()"></a>
+      <div class="ki-body"><span class="ki-role">${esc(label)}</span><span class="ki-name">${name}</span>
+        <a class="ki-go" href="${esc(i.url)}" target="_blank" rel="noopener">Ürüne git ↗</a></div>
+      <div class="ki-price"><b>${fmtTL(i.price)}</b></div></li>`;
+  }
   return `<li class="ki ki-${i.role}">${sw}<div class="ki-body"><span class="ki-role">${esc(label)}</span><span class="ki-name">${name}</span>${links}</div><div class="ki-price">${right}</div></li>`;
 }
 

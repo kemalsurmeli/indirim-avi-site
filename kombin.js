@@ -219,9 +219,26 @@ function pickColor(prefs, chosen) {
  * wardrobe: aynı biçimde diğer parçalar
  * Dönen: [{ key, title, note, items: [{ role, name, category, color, price, url, image, source, links, en }] }]
  */
-export function buildOutfits(base, wardrobe, gender, shuffle = 0) {
+const STYLE_WORDS = {
+  gunluk: /jean|denim|tişört|t-shirt|basic|sneaker|chino|sweatshirt|gömlek|triko|kazak|mom|straight/i,
+  sik: /gömlek|kumaş|klasik|blazer|ceket|loafer|oxford|triko|deri|saten|kruvaze|takım|topuklu|midi|keten|yün|kaşmir/i,
+  sokak: /oversize|sweatshirt|kargo|jogger|eşofman|sneaker|hoodie|kapüşon|spor|baggy|bomber|grafik|baskılı|crop/i,
+};
+
+// Katalogdan bir parça seç: renk uyumu şart; planlanan renk, stile uyan ad ve çeşitlilik öne çıkar
+function pickCatalog(list, need, color, chosen, style, usedUrls, n) {
+  const ok = (list || []).filter((p) => p.category === need && !usedUrls.has(p.url) && chosen.every((c) => goes(p.color, c)));
+  if (!ok.length) return null;
+  const score = (p) => (p.color === color ? 3 : p.color ? 1 : 0) + (STYLE_WORDS[style].test(p.title) ? 2 : 0);
+  const best = Math.max(...ok.map(score));
+  const top = ok.filter((p) => score(p) >= best - 1);
+  return top[n % top.length];
+}
+
+export function buildOutfits(base, wardrobe, gender, shuffle = 0, catalog = null) {
   const styles = STYLES[gender === "kadin" ? "kadin" : "erkek"];
   const cat = base.category || "ust";
+  const usedUrls = new Set([base.url].filter(Boolean));
   return styles.map((style, si) => {
     const items = [{ ...base, role: "base" }];
     const chosen = [base.color].filter(Boolean);
@@ -245,6 +262,14 @@ export function buildOutfits(base, wardrobe, gender, shuffle = 0) {
       const color = pickColor(rotate(opt.colors, shuffle), chosen);
       chosen.push(color);
       const c = colorOf(color);
+      const real = pickCatalog(catalog, need, color, chosen.slice(0, -1), style.key, usedUrls, shuffle * 3 + si);
+      if (real) {
+        usedUrls.add(real.url);
+        chosen[chosen.length - 1] = real.color || color;
+        items.push({ role: "catalog", key: real.url, name: real.title, category: need, color: real.color, price: Number(real.price),
+          url: real.url, image: real.image, store: real.store, info: analyze(real.title) });
+        continue;
+      }
       const name = `${c.tr} ${opt.tr}`;
       const stores = rotate(STORE_PICKS[style.key][need] || ["Trendyol"], shuffle).slice(0, 2).concat("Trendyol");
       items.push({
