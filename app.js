@@ -29,6 +29,16 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short
 const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+const cleanTitle = (t) => {
+  if (!t) return null;
+  const el = document.createElement("textarea");
+  el.innerHTML = t;
+  const v = el.value.replace(/\s+/g, " ").trim();
+  return v.length > 1 ? v : null;
+};
+const thumb = (url, img, cls = "favicon") => img
+  ? `<img class="${cls} photo" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.f){this.style.visibility='hidden'}else{this.dataset.f=1;this.classList.remove('photo');this.src='${favicon(url)}'}">`
+  : `<img class="${cls}" onerror="this.style.visibility='hidden'" src="${favicon(url)}" alt="" loading="lazy">`;
 const favicon = (url) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(url))}&sz=64`;
 const CODE_RE = /\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,15}\b/g;
 
@@ -95,7 +105,7 @@ async function loadAll() {
     if (k === -1) k = all.length;
     const gecmis = all.slice(Math.max(0, k - 1));
     urunler[p.url] = {
-      ad: l.title, fiyat: l.price != null ? Number(l.price) : null, en_dusuk: l.lowest != null ? Number(l.lowest) : null,
+      ad: cleanTitle(l.title), resim: l.image, fiyat: l.price != null ? Number(l.price) : null, en_dusuk: l.lowest != null ? Number(l.lowest) : null,
       stokta: l.in_stock, son_kontrol: l.last_checked, son_hata: l.last_error, gecmis,
     };
   }
@@ -217,7 +227,7 @@ function renderProducts() {
     const oldHtml = dropped ? `<div class="old-price">${fmtTL(v.first)}</div>` : "";
     return `<button class="product reveal${v.item.url === beamUrl ? " beam" : ""}" style="--i:${Math.min(i, 12)}" data-url="${esc(v.item.url)}">
       <div class="product-head">
-        <img class="favicon" onerror="this.style.visibility='hidden'" src="${favicon(v.item.url)}" alt="" loading="lazy">
+        ${thumb(v.item.url, v.rec.resim)}
         <div><div class="product-name">${esc(v.name)}</div><div class="product-site">${esc(host(v.item.url))}</div></div>
       </div>
       <div class="price-row"><div class="price-stack">${oldHtml}${priceHtml}</div>${v.price != null ? changeBadge(v.totalChange) : ""}</div>
@@ -312,7 +322,7 @@ function openDetail(url) {
   const root = $("#detail");
   root.innerHTML = `
     <div class="detail-head">
-      <img class="favicon" onerror="this.style.visibility='hidden'" src="${favicon(url)}" alt="">
+      ${thumb(url, v.rec.resim)}
       <div><h2>${esc(v.name)}</h2><div class="product-site">${esc(host(url))} · ${ago(v.rec.son_kontrol)}</div></div>
       <button class="close-x" aria-label="Kapat" data-close>✕</button>
     </div>
@@ -560,6 +570,19 @@ function render() {
   renderSettings();
 }
 
+// İsmi ya da görseli eksik ürünler için sayfayı bir kez daha okut (oturum başına bir kez).
+async function backfillLooks() {
+  const tried = JSON.parse(sessionStorage.getItem("indirim-avi-gorsel") || "[]");
+  const todo = state.config.urunler.filter((p) => {
+    const r = state.durum.urunler[p.url] || {};
+    return !tried.includes(p.url) && (!r.resim || !(r.ad || "").trim() || (!p.ad && /^&\w+;$/.test(r.ad || "")));
+  }).slice(0, 5);
+  if (!todo.length) return;
+  sessionStorage.setItem("indirim-avi-gorsel", JSON.stringify([...tried, ...todo.map((p) => p.url)]));
+  const results = await Promise.allSettled(todo.map((p) => callApi({ action: "preview", url: p.url })));
+  if (results.some((r) => r.status === "fulfilled" && (r.value?.image || r.value?.title || r.value?.price))) await refresh(false);
+}
+
 async function refresh(showSkeleton = true) {
   if (showSkeleton && !state.config) $("#products").innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   await loadAll();
@@ -746,7 +769,7 @@ function cmdkRender() {
   for (const p of state.config?.urunler || []) {
     const v = productView(p);
     if (match(v.name + " " + p.url)) {
-      items.push({ group: "Ürünlerin", label: v.name, img: favicon(p.url), sub: v.price != null ? fmtTL(v.price) : "", run: () => { show("urunler"); openDetail(p.url); } });
+      items.push({ group: "Ürünlerin", label: v.name, img: v.rec.resim || favicon(p.url), sub: v.price != null ? fmtTL(v.price) : "", run: () => { show("urunler"); openDetail(p.url); } });
     }
   }
   for (const g of STORE_GROUPS) for (const [name, url] of g.stores) {
@@ -906,6 +929,7 @@ async function enterApp(user) {
   try {
     await refresh();
     if (share) { openAdd(share); share = null; }
+    backfillLooks();
   } catch (e) {
     toast(errorText(e), 6000);
   }
