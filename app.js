@@ -627,6 +627,7 @@ function showApp() {
   $(".tabs").hidden = false;
   $("#refresh-btn").hidden = false;
   $("#search-btn").hidden = false;
+  $("#logout-top").hidden = false;
   show(state.tab);
 }
 
@@ -636,6 +637,7 @@ function showSetup() {
   $(".tabs").hidden = true;
   $("#refresh-btn").hidden = true;
   $("#search-btn").hidden = true;
+  $("#logout-top").hidden = true;
   $(".fab").hidden = true;
   for (const t of TABS) $(`#tab-${t}`).hidden = true;
 }
@@ -806,6 +808,7 @@ function cmdkActions() {
     { group: "Komutlar", label: effectiveTheme() === "dark" ? "Açık temaya geç" : "Koyu temaya geç", icon: "🌓", run: () => setTheme(effectiveTheme() === "dark" ? "light" : "dark") },
     { group: "Komutlar", label: "Sistem temasını kullan", icon: "💻", run: () => setTheme("system") },
     { group: "Komutlar", label: "Fiyatları şimdi kontrol et", icon: "🔄", run: checkNow },
+    { group: "Komutlar", label: "Çıkış yap", icon: "🚪", run: () => $("#logout-top").click() },
     nav("urunler", "Ürünler", "🏷️"), nav("magazalar", "Mağazalar", "🏬"), nav("kuponlar", "Kuponlar", "🎟️"), nav("ayarlar", "Ayarlar", "⚙️"),
   ];
 }
@@ -906,10 +909,13 @@ function bind() {
     await refresh(false);
     toast("Ayarlar kaydedildi.");
   });
-  $("#logout").onclick = async () => {
+  const logout = async () => {
     if (!confirm("Bu cihazdan çıkış yapılsın mı? Ürün listen silinmez.")) return;
     await sb.auth.signOut();
+    scrollTo(0, 0);
   };
+  $("#logout").onclick = logout;
+  $("#logout-top").onclick = logout;
   $("#delete-account").onclick = async () => {
     if (!confirm("Hesabın, ürün listen ve tüm ayarların kalıcı olarak silinsin mi? Bu geri alınamaz.")) return;
     await guarded(async () => {

@@ -1,5 +1,5 @@
 // Uygulama kabuğunu önbelleğe alır; GitHub verisi her zaman ağdan gelir.
-const CACHE = "indirim-avi-v7";
+const CACHE = "indirim-avi-v8";
 const SHELL = ["./", "index.html", "style.css", "landing.css", "app.js", "landing.js", "stores.js", "vendor/supabase.js", "gizlilik.html", "fonts/Geist-Variable.woff2", "fonts/GeistMono-Variable.woff2", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png"];
 

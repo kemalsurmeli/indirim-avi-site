@@ -625,3 +625,8 @@ dialog.cmdk { margin-top: 12vh; padding: 0; width: min(560px, calc(100% - 24px))
   .product, .card, .stat, .store { border: 1px solid CanvasText; }
   .old-price::after { background: CanvasText; }
 }
+
+/* Üst çubukta çıkış */
+.btn-logout { gap: 6px; padding: 0 12px; }
+.btn-logout:hover { color: var(--up); }
+@media (max-width: 640px) { .btn-logout .label { display: none; } .btn-logout { width: 38px; padding: 0; } }
