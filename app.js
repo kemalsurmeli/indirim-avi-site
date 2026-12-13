@@ -74,6 +74,10 @@ async function loadAll() {
   const byUrl = Object.fromEntries(listings.map((l) => [l.url, l]));
   const hist = {};
   for (const p of prices) (hist[p.url] ||= []).push([p.checked_at, Number(p.price)]);
+  for (const k in hist) {
+    const seen = new Set();
+    hist[k] = hist[k].filter(([t]) => !seen.has(t) && seen.add(t)).sort((a, b) => new Date(a[0]) - new Date(b[0]));
+  }
 
   state.config = {
     urunler: products.map((p) => ({ id: p.id, url: p.url, ad: p.name, hedef: p.target != null ? Number(p.target) : undefined, eklendi: p.created_at })),
@@ -123,6 +127,15 @@ function show(tab) {
   $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   for (const t of TABS) $(`#tab-${t}`).hidden = t !== tab;
   $(".fab").hidden = tab !== "urunler";
+  moveIndicator();
+}
+
+function moveIndicator() {
+  const btn = $(`.tabs button[aria-selected="true"]`);
+  const ind = $(".tab-indicator");
+  if (!btn || !ind || $(".tabs").hidden) return;
+  ind.style.width = `${btn.offsetWidth}px`;
+  ind.style.transform = `translateX(${btn.offsetLeft}px)`;
 }
 
 function productView(item) {
@@ -140,7 +153,7 @@ function productView(item) {
   };
 }
 
-function sparkline(hist, w = 280, h = 44) {
+function sparkline(hist, down = false, w = 280, h = 40) {
   if (hist.length < 2) return "";
   const pts = [...hist.map(([t, v]) => [new Date(t).getTime(), v]), [Date.now(), hist[hist.length - 1][1]]];
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -150,9 +163,8 @@ function sparkline(hist, w = 280, h = 44) {
   let d = `M${X(pts[0][0])},${Y(pts[0][1])}`;
   for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i][0])} V${Y(pts[i][1])}`;
   const area = `${d} V${h} H${X(pts[0][0])} Z`;
-  const last = pts[pts.length - 1];
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
-    <path class="area" d="${area}"/><path class="line" d="${d}" vector-effect="non-scaling-stroke"/>
+  return `<svg class="spark${down ? " down" : ""}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <path class="area" stroke="none" d="${area}"/><path class="line" fill="none" d="${d}" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
 
@@ -167,10 +179,14 @@ function renderStats(views) {
   const priced = views.filter((v) => v.price != null);
   const dropped = priced.filter((v) => v.first && v.price < v.first);
   const saving = dropped.reduce((s, v) => s + (v.first - v.price), 0);
+  const key = `${views.length}|${dropped.length}|${saving}`;
+  if ($("#stats").dataset.key === key) return;
+  $("#stats").dataset.key = key;
   $("#stats").innerHTML = `
-    <div class="stat"><div class="label">Takipte</div><div class="value">${views.length}</div></div>
-    <div class="stat"><div class="label">Fiyatı düşen</div><div class="value down">${dropped.length}</div></div>
-    <div class="stat"><div class="label">Toplam düşüş</div><div class="value down">${fmtTL(saving).replace(",00", "")}</div></div>`;
+    <div class="stat reveal"><div class="label"><i></i>Takipte</div><div class="value num" data-count="${views.length}">0</div></div>
+    <div class="stat reveal" style="--i:1"><div class="label"><i class="down"></i>Fiyatı düşen</div><div class="value num down" data-count="${dropped.length}">0</div></div>
+    <div class="stat reveal" style="--i:2"><div class="label"><i class="down"></i>Toplam düşüş</div><div class="value num down" data-count="${saving}" data-money="1">₺0</div></div>`;
+  $$("#stats [data-count]").forEach((el) => countUp(el, Number(el.dataset.count), el.dataset.money ? (v) => fmtTL(v).replace(/,\d+$/, "") : (v) => String(Math.round(v))));
 }
 
 function renderProducts() {
@@ -188,20 +204,24 @@ function renderProducts() {
     ad: (a, b) => a.name.localeCompare(b.name, "tr"),
   }[sort]);
 
-  $("#products").innerHTML = views.map((v) => {
+  const best = views.filter((v) => v.price != null && v.totalChange < -1).sort((a, b) => a.totalChange - b.totalChange)[0];
+  const beamUrl = best?.item.url;
+  $("#products").innerHTML = views.map((v, i) => {
     const target = v.item.hedef;
     const hitTarget = target && v.price != null && v.price <= target;
     const atLow = v.price != null && v.low != null && v.hist.length > 1 && v.price <= v.low;
     const priceHtml = v.price != null
       ? `<div class="price">${fmtTL(v.price)}</div>`
       : `<div class="price pending">${v.rec.son_hata ? "Fiyat okunamadı" : "İlk kontrol bekleniyor…"}</div>`;
-    return `<button class="product" data-url="${esc(v.item.url)}">
+    const dropped = v.price != null && v.first && v.price < v.first;
+    const oldHtml = dropped ? `<div class="old-price">${fmtTL(v.first)}</div>` : "";
+    return `<button class="product reveal${v.item.url === beamUrl ? " beam" : ""}" style="--i:${Math.min(i, 12)}" data-url="${esc(v.item.url)}">
       <div class="product-head">
         <img class="favicon" onerror="this.style.visibility='hidden'" src="${favicon(v.item.url)}" alt="" loading="lazy">
         <div><div class="product-name">${esc(v.name)}</div><div class="product-site">${esc(host(v.item.url))}</div></div>
       </div>
-      <div class="price-row">${priceHtml}${v.price != null ? changeBadge(v.totalChange) : ""}</div>
-      ${sparkline(v.hist)}
+      <div class="price-row"><div class="price-stack">${oldHtml}${priceHtml}</div>${v.price != null ? changeBadge(v.totalChange) : ""}</div>
+      ${sparkline(v.hist, dropped)}
       <div class="meta">
         ${hitTarget ? `<span class="badge target">🎯 Hedefin altında</span>` : target ? `<span>🎯 Hedef ${fmtTL(target)}</span>` : ""}
         ${atLow ? `<span class="badge down">⭐ En düşük fiyat</span>` : v.low != null ? `<span>En düşük ${fmtTL(v.low)}</span>` : ""}
@@ -258,6 +278,8 @@ function drawChart(root, hist) {
   const W = Math.max(260, Math.round(wrap.clientWidth));
   wrap.innerHTML = chart(hist, W);
   const svg = $(".chart", wrap);
+  const line = $(".line", svg);
+  try { line.style.setProperty("--len", Math.ceil(line.getTotalLength())); } catch { /* eski tarayıcı */ }
   const { pts, H, x0, x1, X, Y } = chartGeom(hist, W);
   const cross = $(".cross", svg), dot = $(".dot", svg), tip = $(".tooltip", wrap);
   const move = (e) => {
@@ -295,7 +317,7 @@ function openDetail(url) {
       <button class="close-x" aria-label="Kapat" data-close>✕</button>
     </div>
     <div class="detail-prices">
-      <div><div class="label">Şimdi</div><div class="value">${fmtTL(v.price)}</div></div>
+      <div><div class="label">Şimdi</div><div class="value" ${v.price != null ? `data-count="${v.price}"` : ""}>${fmtTL(v.price)}</div></div>
       <div><div class="label">En düşük</div><div class="value">${fmtTL(v.low)}</div></div>
       <div><div class="label">Eklendiğinde</div><div class="value">${fmtTL(v.first)}</div></div>
     </div>
@@ -330,6 +352,8 @@ function openDetail(url) {
   };
   $("#detail-dialog").showModal();
   drawChart(root, v.hist);
+  const now = $("[data-count]", root);
+  if (now) countUp(now, Number(now.dataset.count), fmtTL, v.first || Number(now.dataset.count) * 1.15);
 }
 
 /* ---------- mağazalar ---------- */
@@ -364,7 +388,7 @@ function renderStores() {
         <span class="store-name">${esc(name)}</span>`;
       return editing
         ? `<label class="store${hidden.has(url) ? " off" : ""}"><input type="checkbox" data-store="${esc(url)}" ${hidden.has(url) ? "" : "checked"} aria-label="${esc(name)}">${inner}</label>`
-        : `<a class="store" href="${esc(url)}" target="_blank" rel="noopener">${inner}</a>`;
+        : `<a class="store" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(name)} sitesine git"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>${inner}</a>`;
     }).join("");
     return `<div class="store-group"><h3>${esc(g.title)}${editing ? `<span class="count">${on}/${g.stores.length}</span>` : ""}</h3><div class="stores-grid">${tiles}</div></div>`;
   }).join("");
@@ -401,18 +425,19 @@ function renderCoupons() {
     $("#coupons").innerHTML = `<div class="empty"><p>Henüz kupon sayfası yok.</p></div>`;
     return;
   }
-  $("#coupons").innerHTML = pages.map((p) => {
+  $("#coupons").innerHTML = pages.map((p, i) => {
     const offers = state.durum.kuponlar[p.url];
     const list = offers == null
       ? `<p class="muted">Henüz okunamadı. Bu site otomatik kontrolleri engelliyor olabilir.</p>`
       : offers.length
-        ? `<ul class="offer-list">${offers.slice(0, 12).map((o) => `<li>${esc(o).replace(CODE_RE, (m) => `<mark>${m}</mark>`)}</li>`).join("")}</ul>
+        ? `<ul class="offer-list">${offers.slice(0, 12).map((o) => `<li>${esc(o).replace(CODE_RE, (m) => `<mark title="Kopyalamak için dokun" data-code="${m}">${m}</mark>`)}</li>`).join("")}</ul>
            ${offers.length > 12 ? `<p class="muted" style="margin-top:8px">… ve ${offers.length - 12} kampanya daha</p>` : ""}`
         : `<p class="muted">Şu an kampanya bulunamadı.</p>`;
-    return `<div class="card coupon-card">
+    return `<div class="card coupon-card reveal" style="--i:${Math.min(i, 10)}">
       <h3><img class="favicon" onerror="this.style.visibility='hidden'" src="${favicon(p.url)}" alt=""><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.ad || host(p.url))}</a>
         <span class="actions"><button class="icon-btn" data-del-coupon="${esc(p.url)}" aria-label="Kaldır" title="Kaldır">
           <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></h3>
+      <div class="perf" aria-hidden="true"></div>
       ${list}
     </div>`;
   }).join("");
@@ -545,6 +570,7 @@ function showApp() {
   $("#setup").hidden = true;
   $(".tabs").hidden = false;
   $("#refresh-btn").hidden = false;
+  $("#search-btn").hidden = false;
   show(state.tab);
 }
 
@@ -552,6 +578,7 @@ function showSetup() {
   $("#setup").hidden = false;
   $(".tabs").hidden = true;
   $("#refresh-btn").hidden = true;
+  $("#search-btn").hidden = true;
   $(".fab").hidden = true;
   for (const t of TABS) $(`#tab-${t}`).hidden = true;
 }
@@ -662,6 +689,98 @@ async function install() {
   deferredInstall = null;
 }
 
+/* ---------- hareket yardımcıları ---------- */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function countUp(el, to, format, from = 0) {
+  if (reduceMotion.matches || !isFinite(to)) { el.textContent = format(to); return; }
+  const dur = 900, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 4);
+    el.textContent = format(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---------- tema ---------- */
+const THEME_KEY = "indirim-avi-tema";
+const darkMq = matchMedia("(prefers-color-scheme: dark)");
+const effectiveTheme = () => document.documentElement.dataset.theme || (darkMq.matches ? "dark" : "light");
+
+function setTheme(mode) {
+  const root = document.documentElement;
+  if (mode === "system") {
+    root.removeAttribute("data-theme");
+    localStorage.setItem(THEME_KEY, "system");
+  } else {
+    root.dataset.theme = mode;
+    localStorage.setItem(THEME_KEY, mode);
+  }
+  const label = { light: "açık", dark: "koyu", system: "sistem" }[mode];
+  $("#theme-btn").title = `Tema: ${label}`;
+  if (state.config) toast(`Tema: ${label}`);
+}
+
+/* ---------- komut paleti ---------- */
+const cmdk = { items: [], sel: 0 };
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+function cmdkActions() {
+  const nav = (tab, label, icon) => ({ group: "Git", label, icon, run: () => show(tab) });
+  return [
+    { group: "Komutlar", label: "Ürün ekle", icon: "➕", sub: "N", run: () => openAdd() },
+    { group: "Komutlar", label: "Kupon sayfası ekle", icon: "🎟️", run: () => { show("kuponlar"); openAdd({ mode: "kupon" }); } },
+    { group: "Komutlar", label: effectiveTheme() === "dark" ? "Açık temaya geç" : "Koyu temaya geç", icon: "🌓", run: () => setTheme(effectiveTheme() === "dark" ? "light" : "dark") },
+    { group: "Komutlar", label: "Sistem temasını kullan", icon: "💻", run: () => setTheme("system") },
+    { group: "Komutlar", label: "Listeyi yenile", icon: "🔄", run: () => refresh(false).then(() => toast("Güncellendi.")) },
+    nav("urunler", "Ürünler", "🏷️"), nav("magazalar", "Mağazalar", "🏬"), nav("kuponlar", "Kuponlar", "🎟️"), nav("ayarlar", "Ayarlar", "⚙️"),
+  ];
+}
+
+function cmdkRender() {
+  const q = $("#cmdk-input").value.trim().toLocaleLowerCase("tr");
+  const match = (t) => !q || t.toLocaleLowerCase("tr").includes(q);
+  const items = [];
+  for (const p of state.config?.urunler || []) {
+    const v = productView(p);
+    if (match(v.name + " " + p.url)) {
+      items.push({ group: "Ürünlerin", label: v.name, img: favicon(p.url), sub: v.price != null ? fmtTL(v.price) : "", run: () => { show("urunler"); openDetail(p.url); } });
+    }
+  }
+  for (const g of STORE_GROUPS) for (const [name, url] of g.stores) {
+    if (q && match(name)) items.push({ group: "Mağazalar", label: name, img: storeLogo(url), sub: host(url), run: () => window.open(url, "_blank", "noopener") });
+  }
+  for (const a of cmdkActions()) if (match(a.label)) items.push(a);
+  cmdk.items = items.slice(0, 40);
+  cmdk.sel = Math.min(cmdk.sel, Math.max(0, cmdk.items.length - 1));
+  let last = "";
+  $("#cmdk-list").innerHTML = cmdk.items.length ? cmdk.items.map((it, i) => {
+    const head = it.group !== last ? `<div class="cmdk-group">${esc(it.group)}</div>` : "";
+    last = it.group;
+    const icon = it.img ? `<img src="${it.img}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="ic">${it.icon || "•"}</span>`;
+    return `${head}<button class="cmdk-item" role="option" data-i="${i}" aria-selected="${i === cmdk.sel}">${icon}<span>${esc(it.label)}</span>${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ""}</button>`;
+  }).join("") : `<div class="cmdk-empty">Sonuç yok</div>`;
+  $(`#cmdk-list [aria-selected="true"]`)?.scrollIntoView({ block: "nearest" });
+}
+
+function openCmdk() {
+  if (!state.user) return;
+  $("#cmdk-input").value = "";
+  cmdk.sel = 0;
+  cmdkRender();
+  if (!$("#cmdk").open) $("#cmdk").showModal();
+  $("#cmdk-input").focus();
+}
+
+function runCmdk(i) {
+  const it = cmdk.items[i];
+  if (!it) return;
+  $("#cmdk").close();
+  setTimeout(it.run, 10);
+}
+
 /* ---------- başlat ---------- */
 function bind() {
   $$(".tabs button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
@@ -729,6 +848,54 @@ function bind() {
   };
   $("#bookmarklet").onclick = (e) => { e.preventDefault(); toast("Bu düğmeyi yer imleri çubuğuna sürükle."); };
   $("#tg-login").onclick = startLogin;
+
+  // Tema
+  $("#theme-btn").onclick = () => setTheme(effectiveTheme() === "dark" ? "light" : "dark");
+  $("#theme-btn").title = `Tema: ${{ light: "açık", dark: "koyu" }[localStorage.getItem(THEME_KEY)] || "sistem"}`;
+
+  // Üst çubuk kaydırınca çizgi
+  const onScroll = () => $(".topbar").classList.toggle("scrolled", scrollY > 4);
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  addEventListener("resize", moveIndicator);
+
+  // Kartlarda fareyi takip eden ışık
+  $("#products").addEventListener("pointermove", (e) => {
+    const card = e.target.closest(".product");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
+
+  // Kupon koduna dokununca kopyala
+  $("#coupons").addEventListener("click", async (e) => {
+    const m = e.target.closest("mark[data-code]");
+    if (!m) return;
+    try { await navigator.clipboard.writeText(m.dataset.code); toast(`${m.dataset.code} kopyalandı`); } catch { /* izin yok */ }
+  });
+
+  // Komut paleti
+  $$(".mod-key").forEach((k) => (k.textContent = isMac ? "⌘" : "Ctrl"));
+  $("#search-btn").onclick = openCmdk;
+  $("#cmdk-input").oninput = () => { cmdk.sel = 0; cmdkRender(); };
+  $("#cmdk-input").onkeydown = (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdk.sel = Math.min(cmdk.sel + 1, cmdk.items.length - 1); cmdkRender(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdk.sel = Math.max(cmdk.sel - 1, 0); cmdkRender(); }
+    else if (e.key === "Enter") { e.preventDefault(); runCmdk(cmdk.sel); }
+  };
+  $("#cmdk-list").onclick = (e) => { const b = e.target.closest(".cmdk-item"); if (b) runCmdk(Number(b.dataset.i)); };
+  $("#cmdk").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+  // Klavye kısayolları
+  addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdk(); return; }
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector("dialog[open]");
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || !state.user) return;
+    if (e.key === "/") { e.preventDefault(); show("urunler"); $("#search").focus(); }
+    else if (e.key.toLowerCase() === "n") { e.preventDefault(); openAdd(); }
+    else if (["1", "2", "3", "4"].includes(e.key)) show(TABS[Number(e.key) - 1]);
+  });
 }
 
 let share = pendingShare();
