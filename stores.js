@@ -1,45 +1,32 @@
-// Varsayılan mağaza listesi. Kullanıcı istemediklerini Mağazalar > Düzenle'den gizleyebilir.
+// Giyim mağazaları. Kullanıcı istemediklerini Mağazalar > Düzenle'den gizleyebilir.
+// "Sadece link" grubundaki siteler otomatik ziyaretleri engelliyor: fiyat takibi yok,
+// kombin önerilerinde arama linki olarak çıkar, parçaları gardıroba elle eklenir.
 export const STORE_GROUPS = [
   {
     title: "Giyim mağazaları",
     stores: [
-      ["Lacoste", "https://www.lacoste.com.tr"],
-      ["LC Waikiki", "https://www.lcw.com"],
-      ["Mavi", "https://www.mavi.com"],
-      ["U.S. Polo Assn.", "https://www.uspoloassn.com"],
-      ["Boyner", "https://www.boyner.com.tr"],
-      ["AVVA", "https://www.avva.com.tr"],
-      ["Altınyıldız Classics", "https://www.altinyildizclassics.com"],
-      ["Beymen", "https://www.beymen.com"],
       ["Zara", "https://www.zara.com/tr"],
+      ["Mavi", "https://www.mavi.com"],
+      ["LC Waikiki", "https://www.lcw.com"],
       ["Pull&Bear", "https://www.pullandbear.com/tr"],
       ["Bershka", "https://www.bershka.com/tr"],
       ["Stradivarius", "https://www.stradivarius.com/tr"],
       ["Massimo Dutti", "https://www.massimodutti.com/tr"],
+      ["Lacoste", "https://www.lacoste.com.tr"],
+      ["U.S. Polo Assn.", "https://www.uspoloassn.com"],
+      ["Boyner", "https://www.boyner.com.tr"],
+      ["Beymen", "https://www.beymen.com"],
+      ["AVVA", "https://www.avva.com.tr"],
+      ["Altınyıldız Classics", "https://www.altinyildizclassics.com"],
       ["Kiğılı", "https://www.kigili.com"],
-    ],
-  },
-  {
-    title: "Online alışveriş ve pazaryerleri",
-    stores: [
       ["Trendyol", "https://www.trendyol.com"],
-      ["IKEA", "https://www.ikea.com.tr"],
-      ["English Home", "https://www.englishhome.com"],
-    ],
-  },
-  {
-    title: "Marketler",
-    stores: [
-      ["Migros", "https://www.migros.com.tr"],
-      ["File", "https://www.file.com.tr"],
-      ["Özdilek", "https://www.ozdilekteyim.com"],
     ],
   },
   {
     title: "Ayakkabı ve spor",
     stores: [
-      ["Derimod", "https://www.derimod.com.tr"],
       ["FLO", "https://www.flo.com.tr"],
+      ["Derimod", "https://www.derimod.com.tr"],
       ["InStreet", "https://www.instreet.com.tr"],
       ["SuperStep", "https://www.superstep.com.tr"],
       ["Sportive", "https://www.sportive.com.tr"],
@@ -49,12 +36,18 @@ export const STORE_GROUPS = [
     ],
   },
   {
-    title: "Kozmetik ve kişisel bakım",
+    title: "Sadece link (fiyat takibi yok)",
     stores: [
-      ["Gratis", "https://www.gratis.com"],
-      ["Rossmann", "https://www.rossmann.com.tr"],
-      ["Dermoeczanem", "https://www.dermoeczanem.com"],
-      ["Nar Ecza", "https://www.narecza.com"],
+      ["H&M", "https://www2.hm.com/tr_tr/index.html"],
+      ["Koton", "https://www.koton.com"],
+      ["DeFacto", "https://www.defacto.com.tr"],
+      ["Tommy Hilfiger", "https://tr.tommy.com"],
+      ["Damat Tween", "https://www.damattween.com"],
+      ["adidas", "https://www.adidas.com.tr"],
+      ["Nike", "https://www.nike.com/tr"],
+      ["Puma", "https://tr.puma.com"],
+      ["Skechers", "https://www.skechers.com.tr"],
+      ["Vans", "https://www.vans.com.tr"],
     ],
   },
 ];

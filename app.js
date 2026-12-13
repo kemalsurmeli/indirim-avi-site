@@ -1,5 +1,6 @@
-import { STORE_GROUPS } from "./stores.js?v=14";
-import { initLanding } from "./landing.js?v=14";
+import { STORE_GROUPS } from "./stores.js?v=15";
+import { initLanding } from "./landing.js?v=15";
+import { CATEGORIES, COLORS, colorOf, analyze, buildOutfits, outfitPrompt, imageUrl } from "./kombin.js?v=15";
 
 const SUPABASE_URL = "https://ohuxcuqyafqnsfwzpkoe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wTLD_vqDKoccHrQsiOR8Ng_wsvPWD28";
@@ -19,8 +20,13 @@ const state = {
   addMode: "urun",
   storeEdit: false,
   hiddenStores: new Set(JSON.parse(localStorage.getItem("indirim-avi-gizli") || "[]")),
+  wardrobe: [],       // gardıroptaki tüm parçalar (takipteki ürünler + elle eklenenler)
+  manual: [],
+  kombinBase: null,
+  kombinShuffle: 0,
+  kombinImages: {},
 };
-const TABS = ["urunler", "magazalar", "kuponlar", "ayarlar"];
+const TABS = ["urunler", "kombin", "magazalar", "kuponlar", "ayarlar"];
 
 /* ---------- yardımcılar ---------- */
 const tl = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 });
@@ -68,10 +74,11 @@ function must({ data, error }) {
 }
 
 async function loadAll() {
-  const [profile, products, subs] = await Promise.all([
+  const [profile, products, subs, manual] = await Promise.all([
     sb.from("profiles").select("*").eq("id", state.user.id).single().then(must),
-    sb.from("products").select("id,url,name,target,created_at").order("created_at").then(must),
+    sb.from("products").select("id,url,name,target,created_at,category,color").order("created_at").then(must),
     sb.from("user_coupon_pages").select("page_id, coupon_pages(id,url,name,offers,last_checked,last_error)").then(must),
+    sb.from("wardrobe_items").select("*").order("created_at").then(must),
   ]);
   const urls = products.map((p) => p.url);
   let listings = [], prices = [];
@@ -91,7 +98,7 @@ async function loadAll() {
   }
 
   state.config = {
-    urunler: products.map((p) => ({ id: p.id, url: p.url, ad: p.name, hedef: p.target != null ? Number(p.target) : undefined, eklendi: p.created_at })),
+    urunler: products.map((p) => ({ id: p.id, url: p.url, ad: p.name, hedef: p.target != null ? Number(p.target) : undefined, eklendi: p.created_at, tur: p.category, renk: p.color })),
     kupon_sayfalari: subs.map((s) => s.coupon_pages).filter(Boolean).map((c) => ({ id: c.id, url: c.url, ad: c.name })),
     ayarlar: { min_degisim_yuzde: Number(profile.min_change_pct), sadece_indirimler: profile.only_drops },
     gizli_magazalar: profile.hidden_stores || [],
@@ -107,12 +114,42 @@ async function loadAll() {
     const gecmis = all.slice(Math.max(0, k - 1));
     urunler[p.url] = {
       ad: cleanTitle(l.title), resim: l.image, fiyat: l.price != null ? Number(l.price) : null, en_dusuk: l.lowest != null ? Number(l.lowest) : null,
-      stokta: l.in_stock, son_kontrol: l.last_checked, son_hata: l.last_error, gecmis,
+      stokta: l.in_stock, son_kontrol: l.last_checked, son_hata: l.last_error, gecmis, aciklama: l.description,
     };
   }
+  state.manual = manual;
   const kuponlar = {};
   for (const s of subs) if (s.coupon_pages?.offers) kuponlar[s.coupon_pages.url] = s.coupon_pages.offers;
   state.durum = { urunler, kuponlar };
+  buildWardrobe();
+}
+
+// "KETEN KARIŞIMLI GÖMLEK - Ekru" gibi büyük harfli adları okunur yap
+const niceCase = (t) => {
+  if (!t) return t;
+  const letters = t.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, "");
+  const upper = letters.replace(/[^A-ZÇĞİÖŞÜ]/g, "").length;
+  if (letters.length < 4 || upper / letters.length < 0.7) return t;
+  const low = t.toLocaleLowerCase("tr");
+  return low.charAt(0).toLocaleUpperCase("tr") + low.slice(1);
+};
+
+// Takipteki ürünler ve elle eklenen parçalar tek gardıropta: tür ve renk elle seçilmediyse addan tanınır
+function buildWardrobe() {
+  const items = [];
+  for (const p of state.config.urunler) {
+    const rec = state.durum.urunler[p.url] || {};
+    const name = p.ad || niceCase(rec.ad) || host(p.url);
+    const info = analyze(`${rec.ad || ""} ${p.ad || ""}`, rec.aciklama || "");
+    items.push({ key: `p${p.id}`, kind: "urun", id: p.id, name, url: p.url, image: rec.resim, price: rec.fiyat ?? null,
+      store: host(p.url), category: p.tur || info.category, color: p.renk || info.color, info, auto: !p.tur });
+  }
+  for (const m of state.manual) {
+    const info = analyze(m.name);
+    items.push({ key: `w${m.id}`, kind: "elle", id: m.id, name: m.name, url: m.url, image: null, price: m.price != null ? Number(m.price) : null,
+      store: m.store || (m.url ? host(m.url) : ""), category: m.category || info.category, color: m.color || info.color, info });
+  }
+  state.wardrobe = items;
 }
 
 async function callApi(body) {
@@ -122,7 +159,7 @@ async function callApi(body) {
 }
 
 // Fiyatı otomatik okunamayan siteler sistemde tutulmaz.
-const UNSUPPORTED_HOSTS = ["letgo.com", "sahibinden.com", "hepsiburada.com", "a101.com.tr", "adidas.com.tr", "defacto.com.tr", "koton.com", "hm.com", "n11.com", "ciceksepeti.com", "pazarama.com", "koctas.com.tr", "teknosa.com", "mediamarkt.com.tr", "vatanbilgisayar.com", "dolap.com", "gardrops.com", "etsy.com", "carrefoursa.com", "getir.com", "happy.com.tr", "istegelsin.com", "skechers.com.tr", "vans.com.tr", "watsons.com.tr", "sephora.com.tr", "eveshop.com.tr", "tommy.com.tr", "puma.com.tr", "damat.com.tr", "amazon.com.tr", "nike.com", "sokmarket.com.tr", "bim.com.tr"];
+const UNSUPPORTED_HOSTS = ["tommy.com", "puma.com", "damattween.com", "letgo.com", "sahibinden.com", "hepsiburada.com", "a101.com.tr", "adidas.com.tr", "defacto.com.tr", "koton.com", "hm.com", "n11.com", "ciceksepeti.com", "pazarama.com", "koctas.com.tr", "teknosa.com", "mediamarkt.com.tr", "vatanbilgisayar.com", "dolap.com", "gardrops.com", "etsy.com", "carrefoursa.com", "getir.com", "happy.com.tr", "istegelsin.com", "skechers.com.tr", "vans.com.tr", "watsons.com.tr", "sephora.com.tr", "eveshop.com.tr", "tommy.com.tr", "puma.com.tr", "damat.com.tr", "amazon.com.tr", "nike.com", "sokmarket.com.tr", "bim.com.tr"];
 const unsupportedHost = (url) => {
   const h = host(url);
   return UNSUPPORTED_HOSTS.find((d) => h === d || h.endsWith("." + d)) || null;
@@ -137,9 +174,11 @@ async function preview(url) {
   }
   if (res && res.ok === false && !res.price) {
     // Bu siteden fiyat okunamadı: ürünü takipten çıkar ve nedenini söyle
+    const item = state.config.urunler.find((p) => p.url === url);
     await sb.from("products").delete().eq("url", url);
     await refresh(false);
-    toast(`${host(url)} sitesinden fiyat otomatik okunamıyor, bu yüzden ürünü ekleyemedim. Site, otomatik ziyaretleri engelliyor ya da fiyatı sayfada göstermiyor olabilir.`, 8000);
+    toast(`${host(url)} sitesinden fiyat otomatik okunamadı. Parçayı gardıroba elle ekleyebilirsin.`, 7000);
+    openAdd({ mode: "elle", url, name: item?.ad || cleanTitle(res.title) || "", note: `${host(url)} sayfası otomatik okunamadı. Adını ve istersen fiyatını yaz, gardırobuna ekleyeyim. Fiyat takibi bu parça için yapılmaz.` });
     return;
   }
   await refresh(false);
@@ -152,6 +191,7 @@ function show(tab) {
   $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   for (const t of TABS) $(`#tab-${t}`).hidden = t !== tab;
   $(".fab").hidden = tab !== "urunler";
+  if (tab === "kombin") renderKombin();
   moveIndicator();
 }
 
@@ -171,7 +211,7 @@ function productView(item) {
   const price = rec.fiyat ?? null;
   return {
     item, rec, hist, price, first, prev,
-    name: item.ad || rec.ad || host(item.url),
+    name: item.ad || niceCase(rec.ad) || host(item.url),
     lastChange: prev && price ? ((price - prev) / prev) * 100 : 0,
     totalChange: first && price ? ((price - first) / first) * 100 : 0,
     low: rec.en_dusuk ?? null,
@@ -204,11 +244,12 @@ function renderStats(views) {
   const priced = views.filter((v) => v.price != null);
   const dropped = priced.filter((v) => v.first && v.price < v.first);
   const saving = dropped.reduce((s, v) => s + (v.first - v.price), 0);
-  const key = `${views.length}|${dropped.length}|${saving}`;
+  const total = views.length + state.manual.length;
+  const key = `${total}|${dropped.length}|${saving}`;
   if ($("#stats").dataset.key === key) return;
   $("#stats").dataset.key = key;
   $("#stats").innerHTML = `
-    <div class="stat reveal"><div class="label"><i></i>Takipte</div><div class="value num" data-count="${views.length}">0</div></div>
+    <div class="stat reveal"><div class="label"><i></i>Gardıropta</div><div class="value num" data-count="${total}">0</div></div>
     <div class="stat reveal" style="--i:1"><div class="label"><i class="down"></i>Fiyatı düşen</div><div class="value num down" data-count="${dropped.length}">0</div></div>
     <div class="stat reveal" style="--i:2"><div class="label"><i class="down"></i>Toplam düşüş</div><div class="value num down" data-count="${saving}" data-money="1">₺0</div></div>`;
   $$("#stats [data-count]").forEach((el) => countUp(el, Number(el.dataset.count), el.dataset.money ? (v) => fmtTL(v).replace(/,\d+$/, "") : (v) => String(Math.round(v))));
@@ -218,8 +259,9 @@ function renderProducts() {
   const q = $("#search").value.trim().toLocaleLowerCase("tr");
   let views = state.config.urunler.map(productView);
   renderStats(views);
-  $("#empty").hidden = views.length > 0;
+  $("#empty").hidden = views.length + state.manual.length > 0;
   if (q) views = views.filter((v) => (v.name + " " + v.item.url).toLocaleLowerCase("tr").includes(q));
+  const byKey = Object.fromEntries(state.wardrobe.map((w) => [w.key, w]));
   const sort = $("#sort").value;
   const idx = new Map(state.config.urunler.map((p, i) => [p.url, i]));
   views.sort({
@@ -247,6 +289,7 @@ function renderProducts() {
       </a>
       <div class="price-row"><div class="price-stack">${oldHtml}${priceHtml}</div>${v.price != null ? changeBadge(v.totalChange) : ""}</div>
       ${sparkline(v.hist, dropped)}
+      ${wardrobeTags(byKey[`p${v.item.id}`])}
       <div class="meta">
         ${hitTarget ? `<span class="badge target">🎯 Hedefin altında</span>` : target ? `<span>🎯 Hedef ${fmtTL(target)}</span>` : ""}
         ${atLow ? `<span class="badge down">⭐ En düşük fiyat</span>` : v.low != null ? `<span>En düşük ${fmtTL(v.low)}</span>` : ""}
@@ -254,7 +297,118 @@ function renderProducts() {
         <span>${v.rec.son_kontrol ? ago(v.rec.son_kontrol) : v.rec.son_hata ? (/403/.test(v.rec.son_hata) ? "Site otomatik kontrolü engelledi" : "Sayfa okunamadı") : "henüz kontrol edilmedi"}</span>
       </div>
     </div>`;
+  }).join("") + state.wardrobe.filter((w) => w.kind === "elle" && (!q || (w.name + " " + w.store).toLocaleLowerCase("tr").includes(q))).map((w, i) => {
+    const c = colorOf(w.color);
+    const head = `<span class="manual-swatch" style="--sw:${c?.hex || "var(--surface-2)"}" aria-hidden="true">${esc((CATEGORIES[w.category] || "?")[0])}</span>
+        <div><div class="product-name">${esc(w.name)}</div><div class="product-site">${esc(w.store || "Elle eklendi")}${w.url ? ` <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>` : ""}</div></div>`;
+    return `<div class="product manual reveal" style="--i:${Math.min(views.length + i, 12)}" data-key="${w.key}">
+      ${w.url ? `<a class="product-head product-link" href="${esc(w.url)}" target="_blank" rel="noopener" title="Ürün sayfasını aç">${head}</a>` : `<div class="product-head">${head}</div>`}
+      <div class="price-row"><div class="price-stack"><div class="price${w.price == null ? " pending" : ""}">${w.price != null ? fmtTL(w.price) : "Fiyat girilmedi"}</div></div>
+        <button class="icon-btn" data-del-manual="${w.id}" aria-label="Gardıroptan çıkar" title="Gardıroptan çıkar"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+      ${wardrobeTags(w)}
+      <div class="meta"><span>Elle eklendi, fiyat takibi yok</span></div>
+    </div>`;
   }).join("");
+}
+
+function wardrobeTags(w) {
+  if (!w) return "";
+  const c = colorOf(w.color);
+  return `<div class="wtags">
+    <span class="wtag">${esc(CATEGORIES[w.category] || "Türü belirsiz")}</span>
+    ${c ? `<span class="wtag"><i style="background:${c.hex}"></i>${esc(c.tr)}</span>` : ""}
+    <button type="button" class="wtag kombin-go" data-kombin="${w.key}">✨ Kombin öner</button>
+  </div>`;
+}
+
+/* ---------- kombinler ---------- */
+const catOptions = (sel) => `<option value="">Otomatik tanı</option>` + Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}"${k === sel ? " selected" : ""}>${v}</option>`).join("");
+const colorOptions = (sel) => `<option value="">Otomatik tanı</option>` + COLORS.map((c) => `<option value="${c.key}"${c.key === sel ? " selected" : ""}>${c.tr}</option>`).join("");
+
+function openKombin(key) {
+  state.kombinBase = key;
+  state.kombinShuffle = 0;
+  show("kombin");
+  scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+}
+
+function renderKombin() {
+  if (!state.config) return;
+  const items = state.wardrobe.filter((w) => w.category);
+  const picker = $("#kombin-base");
+  const gender = state.profile?.gender;
+  $("#kombin-shuffle").hidden = !items.length;
+  if (!items.length) {
+    picker.innerHTML = "";
+    $("#kombins").innerHTML = `<div class="empty"><div class="empty-icon">✨</div><h2>Önce gardırobuna bir parça ekle</h2>
+      <p>${state.wardrobe.length ? "Eklediğin parçaların türünü tanıyamadım. Kartın üstüne basıp türünü seçebilirsin." : "Beğendiğin bir giysinin linkini ekle, ona yakışan kombinleri hemen göstereyim."}</p>
+      <button class="btn btn-primary" data-open-add-k>Parça ekle</button></div>`;
+    return;
+  }
+  if (!items.some((w) => w.key === state.kombinBase)) state.kombinBase = items[items.length - 1].key;
+  picker.innerHTML = items.map((w) => {
+    const c = colorOf(w.color);
+    const pic = w.image ? `<img src="${esc(w.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    return `<button type="button" class="base-chip" role="option" aria-selected="${w.key === state.kombinBase}" data-base="${w.key}">
+      <span class="base-pic" style="--sw:${c?.hex || "var(--surface-2)"}">${pic}</span><span class="base-name">${esc(w.name)}</span></button>`;
+  }).join("");
+  const base = items.find((w) => w.key === state.kombinBase);
+  if (!gender) { $("#kombins").innerHTML = `<div class="empty"><p>Önce kombinleri kimin için hazırlayacağımı seç.</p><button class="btn btn-primary" data-ask-gender>Seç</button></div>`; return; }
+  const outfits = buildOutfits(base, state.wardrobe.filter((w) => w.category), gender, state.kombinShuffle);
+  state.outfits = outfits;
+  $("#kombins").innerHTML = outfits.map((o, oi) => {
+    const known = o.items.filter((i) => i.price != null);
+    const sum = known.reduce((t, i) => t + i.price, 0);
+    const unknown = o.items.length - known.length;
+    const img = state.kombinImages[imageKey(o)];
+    return `<article class="card kombin-card reveal" style="--i:${oi}">
+      <header class="kombin-head"><div><h3>${esc(o.title)}</h3><p class="muted">${esc(o.note)}</p></div></header>
+      <div class="kombin-visual" data-o="${oi}">
+        ${img ? `<img src="${esc(img)}" alt="${esc(o.title)} kombin, yapay zeka çizimi" referrerpolicy="no-referrer">`
+              : `<div class="kombin-swatches" aria-hidden="true">${o.items.map((i) => `<i style="background:${colorOf(i.color)?.hex || "var(--surface-2)"}"></i>`).join("")}</div>
+                 <button type="button" class="btn btn-primary btn-sm" data-draw="${oi}">🪄 Mankende gör</button>`}
+        ${img ? `<p class="ai-note">Yapay zeka çizimi, ürünler farklı görünebilir.</p>` : ""}
+      </div>
+      <ul class="kombin-items">${o.items.map((i) => kombinItem(i)).join("")}</ul>
+      <footer class="kombin-total"><span>Toplam</span><b>${known.length ? fmtTL(sum) : "—"}</b>${unknown ? `<span class="muted">+ ${unknown} parça mağaza fiyatıyla</span>` : ""}</footer>
+    </article>`;
+  }).join("");
+}
+
+function kombinItem(i) {
+  const c = colorOf(i.color);
+  const sw = `<i class="sw" style="background:${c?.hex || "var(--surface-2)"}"></i>`;
+  const label = i.role === "base" ? "Seçtiğin parça" : i.role === "own" ? "Gardırobundan" : CATEGORIES[i.category];
+  const name = i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.name)}</a>` : esc(i.name);
+  const right = i.role === "suggest"
+    ? `<span class="muted">fiyat mağazada</span>`
+    : `<b>${i.price != null ? fmtTL(i.price) : "—"}</b>`;
+  const links = i.links ? `<div class="kombin-links"><span class="muted">Benzerine bak:</span>${i.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.store)} ↗</a>`).join("")}</div>` : "";
+  return `<li class="ki ki-${i.role}">${sw}<div class="ki-body"><span class="ki-role">${esc(label)}</span><span class="ki-name">${name}</span>${links}</div><div class="ki-price">${right}</div></li>`;
+}
+
+const imageKey = (o) => `${state.profile?.gender}|${o.items.map((i) => i.key || i.name).join("|")}`;
+let drawing = false;
+function drawOutfit(oi) {
+  const o = state.outfits?.[oi];
+  if (!o || drawing) { if (drawing) toast("Bir çizim sürüyor, bitince sıradakini başlatabilirsin."); return; }
+  drawing = true;
+  const box = $(`.kombin-visual[data-o="${oi}"]`);
+  box.innerHTML = `<div class="drawing"><span class="spinner" aria-hidden="true"></span><p>Manken çiziliyor…<br><span class="muted">Ücretsiz çizim servisi 20 ile 60 saniye sürebilir.</span></p></div>`;
+  const prompt = outfitPrompt(o, state.profile?.gender);
+  const seed = [...imageKey(o)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 1000000;
+  const url = imageUrl(prompt, seed);
+  const img = new Image();
+  img.referrerPolicy = "no-referrer";
+  const done = () => { drawing = false; clearTimeout(timer); };
+  const timer = setTimeout(() => { img.src = ""; fail(); }, 120000);
+  const fail = () => {
+    done();
+    box.innerHTML = `<div class="drawing"><p>Çizim şu an gelmedi. Ücretsiz servis yoğun olabilir.</p><button type="button" class="btn btn-ghost btn-sm" data-draw="${oi}">Tekrar dene</button></div>`;
+  };
+  img.onload = () => { done(); state.kombinImages[imageKey(o)] = url; renderKombin(); };
+  img.onerror = fail;
+  img.src = url;
 }
 
 /* ---------- ürün detayı ve grafik ---------- */
@@ -348,15 +502,28 @@ function openDetail(url) {
     </div>
     ${v.rec.son_hata ? `<p class="error">Son kontrolde sorun: ${esc(v.rec.son_hata.replace(/^\S+\s/, ""))}</p>` : ""}
     ${v.hist.length ? `<div class="chart-wrap"></div>${tableView(v.hist)}` : `<p class="muted">Fiyat geçmişi ilk kontrolden sonra burada görünecek.</p>`}
+    <div class="grid-2 detail-kind">
+      <label>Türü<select id="detail-cat">${catOptions(item.tur)}</select></label>
+      <label>Rengi<select id="detail-color">${colorOptions(item.renk)}</select></label>
+    </div>
     <form class="row" id="target-form">
       <input type="number" step="0.01" min="0" inputmode="decimal" id="target-input" placeholder="Hedef fiyat (isteğe bağlı)" value="${item.hedef ?? ""}" aria-label="Hedef fiyat">
       <button class="btn btn-ghost" type="submit">Kaydet</button>
     </form>
     <div class="row wrap" style="margin-top:14px">
       <a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">Ürüne git ↗</a>
-      <button class="btn btn-danger" id="delete-btn">Takipten çıkar</button>
+      <button class="btn btn-ghost" id="detail-kombin">✨ Kombin öner</button>
+      <button class="btn btn-danger" id="delete-btn">Gardıroptan çıkar</button>
     </div>`;
   $("[data-close]", root).onclick = () => $("#detail-dialog").close();
+  const saveKind = () => guarded(async () => {
+    must(await sb.from("products").update({ category: $("#detail-cat", root).value || null, color: $("#detail-color", root).value || null }).eq("id", item.id));
+    await refresh(false);
+    toast("Türü ve rengi kaydedildi.");
+  });
+  $("#detail-cat", root).onchange = saveKind;
+  $("#detail-color", root).onchange = saveKind;
+  $("#detail-kombin", root).onclick = () => { $("#detail-dialog").close(); openKombin(`p${item.id}`); };
   $("#target-form", root).onsubmit = async (e) => {
     e.preventDefault();
     const val = parseFloat($("#target-input", root).value);
@@ -367,12 +534,12 @@ function openDetail(url) {
     });
   };
   $("#delete-btn", root).onclick = async () => {
-    if (!confirm(`"${v.name}" takipten çıkarılsın mı?`)) return;
+    if (!confirm(`"${v.name}" gardıroptan çıkarılsın mı?`)) return;
     await guarded(async () => {
       must(await sb.from("products").delete().eq("id", item.id));
       $("#detail-dialog").close();
       await refresh(false);
-      toast("Takipten çıkarıldı.");
+      toast("Gardıroptan çıkarıldı.");
     });
   };
   $("#detail-dialog").showModal();
@@ -491,15 +658,28 @@ function cleanUrl(raw) {
   }
 }
 
-function openAdd({ mode = "urun", url = "", name = "" } = {}) {
+function openAdd({ mode = "urun", url = "", name = "", note = "" } = {}) {
   state.addMode = mode;
-  $("#add-title").textContent = mode === "urun" ? "Ürün ekle" : "Kupon sayfası ekle";
+  const manual = mode === "elle";
+  $("#add-title").textContent = { urun: "Parça ekle", elle: "Parçayı elle ekle", kupon: "Kampanya sayfası ekle" }[mode];
   $("#add-target-wrap").hidden = mode !== "urun";
-  $("#add-submit").textContent = mode === "urun" ? "Takibe al" : "İzlemeye al";
-  $("#add-url").placeholder = mode === "urun" ? "https://www.trendyol.com/..." : "https://www.ornek.com/kampanyalar";
+  $("#add-manual").hidden = !manual;
+  $("#add-switch").hidden = mode !== "urun";
+  $("#add-note").hidden = !note && !manual;
+  $("#add-note").textContent = note || "Linki okunamayan mağazalardaki (H&M, Koton, Nike gibi) parçaları böyle ekleyebilirsin. Fiyat takibi yapılmaz ama kombinlerde kullanılır.";
+  $("#add-url").required = !manual;
+  $("#add-url-label").innerHTML = manual ? `Ürün linki <span class="muted">(isteğe bağlı)</span>` : "Ürün linki";
+  $("#add-name-label").innerHTML = manual ? "Parçanın adı" : `Kısa ad <span class="muted">(isteğe bağlı)</span>`;
+  $("#add-name").required = manual;
+  $("#add-submit").textContent = { urun: "Gardıroba ekle", elle: "Gardıroba ekle", kupon: "İzlemeye al" }[mode];
+  $("#add-url").placeholder = mode === "kupon" ? "https://www.ornek.com/kampanyalar" : "https://www.zara.com/tr/...";
   $("#add-url").value = url;
   $("#add-name").value = name;
   $("#add-target").value = "";
+  $("#add-store").value = url ? storeName(url) : "";
+  $("#add-price").value = "";
+  $("#add-cat").innerHTML = catOptions("");
+  $("#add-color").innerHTML = colorOptions("");
   $("#add-error").hidden = true;
   updateSiteChip();
   $("#add-dialog").showModal();
@@ -513,7 +693,37 @@ function updateSiteChip() {
   if (url) chip.innerHTML = `<img onerror="this.style.visibility='hidden'" src="${favicon(url)}" alt="">${esc(host(url))}`;
 }
 
+async function submitManual() {
+  const err = $("#add-error");
+  const raw = $("#add-url").value.trim();
+  const url = raw ? cleanUrl(raw) : null;
+  const name = $("#add-name").value.trim();
+  if (raw && !url) { err.textContent = "Link geçersiz görünüyor, boş da bırakabilirsin."; err.hidden = false; return false; }
+  if (!name) { err.textContent = "Parçanın adını yaz, örneğin: Siyah oversize tişört."; err.hidden = false; return false; }
+  const price = parseFloat($("#add-price").value);
+  const info = analyze(name);
+  const row = {
+    name: name.slice(0, 120), url, store: $("#add-store").value.trim().slice(0, 60) || null, price: price >= 0 ? price : null,
+    category: $("#add-cat").value || info.category || null, color: $("#add-color").value || info.color || null,
+  };
+  $("#add-submit").disabled = true;
+  try {
+    must(await sb.from("wardrobe_items").insert(row));
+    $("#add-dialog").close();
+    await refresh(false);
+    toast(row.category ? "Gardırobuna eklendi. Kombin önerileri hazır." : "Eklendi. Türünü tanıyamadım, Kombin önerisi için kartından tür seçebilirsin.", 5000);
+    return true;
+  } catch (e) {
+    err.textContent = errorText(e);
+    err.hidden = false;
+    return false;
+  } finally {
+    $("#add-submit").disabled = false;
+  }
+}
+
 async function submitAdd() {
+  if (state.addMode === "elle") return submitManual();
   const url = cleanUrl($("#add-url").value);
   const err = $("#add-error");
   if (!url) { err.textContent = "Geçerli bir link yapıştır."; err.hidden = false; return false; }
@@ -523,8 +733,8 @@ async function submitAdd() {
   const listKey = mode === "urun" ? "urunler" : "kupon_sayfalari";
   if (state.config[listKey].some((p) => p.url === url)) { err.textContent = "Bu link zaten takipte."; err.hidden = false; return false; }
   if (mode === "urun" && unsupportedHost(url)) {
-    err.textContent = `${unsupportedHost(url)} otomatik fiyat takibini desteklemiyor (site otomatik ziyaretleri engelliyor), bu yüzden eklenemez.`;
-    err.hidden = false;
+    // Bu site otomatik okumayı engelliyor: parçayı elle eklemeye geç
+    openAdd({ mode: "elle", url, name, note: `${unsupportedHost(url)} otomatik okumayı engelliyor, bu yüzden fiyatını takip edemem. Adını ve istersen fiyatını yaz, parçayı yine de gardırobuna ekleyip kombinlerde kullanayım.` });
     return false;
   }
   $("#add-submit").disabled = true;
@@ -537,7 +747,7 @@ async function submitAdd() {
     $("#add-dialog").close();
     await refresh(false);
     if (mode === "urun") {
-      toast("Eklendi! Ürün sayfası okunuyor…", 6000);
+      toast("Eklendi! Ürün sayfası okunuyor, türünü ve rengini tanıyıp kombin hazırlayacağım…", 6000);
       preview(url);
     } else {
       toast("Kupon sayfası eklendi. Yeni kampanya çıkınca haber vereceğim.", 4500);
@@ -554,6 +764,7 @@ async function submitAdd() {
 
 /* ---------- ayarlar ---------- */
 function renderSettings() {
+  $$(".seg [data-gender]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.gender === state.profile?.gender)));
   const a = state.config.ayarlar;
   $("#only-drops").checked = !!a.sadece_indirimler;
   $("#min-pct").value = a.min_degisim_yuzde ?? 1;
@@ -567,6 +778,34 @@ function renderSettings() {
   $("#ios-install").hidden = !ios || standalone || !!deferredInstall;
   $("#android-install").hidden = ios || standalone || !!deferredInstall || !/android/i.test(navigator.userAgent);
   if (standalone) $("#install-text").textContent = "✓ İndirim Avı bu cihazda uygulama olarak yüklü.";
+}
+
+// Linkten mağaza adı: listede varsa adı, yoksa alan adı
+function storeName(url) {
+  const h = host(url).replace(/^www\d?\./, "");
+  for (const g of STORE_GROUPS) for (const [name, u] of g.stores) {
+    const d = host(u).replace(/^(www\d?|tr)\./, "");
+    if (h === d || h.endsWith("." + d)) return name;
+  }
+  return h;
+}
+
+/* ---------- cinsiyet ---------- */
+function askGender() {
+  if (!$("#gender-dialog").open) $("#gender-dialog").showModal();
+}
+
+async function setGender(g) {
+  await guarded(async () => {
+    must(await sb.from("profiles").update({ gender: g }).eq("id", state.user.id));
+    state.profile.gender = g;
+    state.kombinImages = {};
+    if ($("#gender-dialog").open) $("#gender-dialog").close();
+    renderSettings();
+    renderKombin();
+    toast(g === "kadin" ? "Kombinler kadın modasına göre hazırlanacak." : "Kombinler erkek modasına göre hazırlanacak.");
+    if (share) { openAdd(share); share = null; }
+  });
 }
 
 /* ---------- genel ---------- */
@@ -618,6 +857,7 @@ function render() {
   renderStores();
   renderCoupons();
   renderSettings();
+  if (state.tab === "kombin") renderKombin();
 }
 
 // İsmi ya da görseli eksik ürünler için sayfayı bir kez daha okut (oturum başına bir kez).
@@ -625,7 +865,7 @@ async function backfillLooks() {
   const tried = JSON.parse(sessionStorage.getItem("indirim-avi-gorsel") || "[]");
   const todo = state.config.urunler.filter((p) => {
     const r = state.durum.urunler[p.url] || {};
-    return !tried.includes(p.url) && (!r.resim || !(r.ad || "").trim() || (!p.ad && /^&\w+;$/.test(r.ad || "")));
+    return !tried.includes(p.url) && (!r.resim || !(r.ad || "").trim() || r.aciklama == null || (!p.ad && /^&\w+;$/.test(r.ad || "")));
   }).slice(0, 5);
   if (!todo.length) return;
   sessionStorage.setItem("indirim-avi-gorsel", JSON.stringify([...tried, ...todo.map((p) => p.url)]));
@@ -822,13 +1062,14 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 function cmdkActions() {
   const nav = (tab, label, icon) => ({ group: "Git", label, icon, run: () => show(tab) });
   return [
-    { group: "Komutlar", label: "Ürün ekle", icon: "➕", sub: "N", run: () => openAdd() },
-    { group: "Komutlar", label: "Kupon sayfası ekle", icon: "🎟️", run: () => { show("kuponlar"); openAdd({ mode: "kupon" }); } },
+    { group: "Komutlar", label: "Parça ekle", icon: "➕", sub: "N", run: () => openAdd() },
+    { group: "Komutlar", label: "Parçayı elle ekle", icon: "✍️", run: () => { show("urunler"); openAdd({ mode: "elle" }); } },
+    { group: "Komutlar", label: "Kampanya sayfası ekle", icon: "🎟️", run: () => { show("kuponlar"); openAdd({ mode: "kupon" }); } },
     { group: "Komutlar", label: effectiveTheme() === "dark" ? "Açık temaya geç" : "Koyu temaya geç", icon: "🌓", run: () => setTheme(effectiveTheme() === "dark" ? "light" : "dark") },
     { group: "Komutlar", label: "Sistem temasını kullan", icon: "💻", run: () => setTheme("system") },
     { group: "Komutlar", label: "Fiyatları şimdi kontrol et", icon: "🔄", run: checkNow },
     { group: "Komutlar", label: "Çıkış yap", icon: "🚪", run: () => $("#logout-top").click() },
-    nav("urunler", "Ürünler", "🏷️"), nav("magazalar", "Mağazalar", "🏬"), nav("kuponlar", "Kuponlar", "🎟️"), nav("ayarlar", "Ayarlar", "⚙️"),
+    nav("urunler", "Gardırop", "👕"), nav("kombin", "Kombinler", "✨"), nav("magazalar", "Mağazalar", "🏬"), nav("kuponlar", "Kampanyalar", "🎟️"), nav("ayarlar", "Ayarlar", "⚙️"),
   ];
 }
 
@@ -839,7 +1080,7 @@ function cmdkRender() {
   for (const p of state.config?.urunler || []) {
     const v = productView(p);
     if (match(v.name + " " + p.url)) {
-      items.push({ group: "Ürünlerin", label: v.name, img: v.rec.resim || favicon(p.url), sub: v.price != null ? fmtTL(v.price) : "", run: () => { show("urunler"); openDetail(p.url); } });
+      items.push({ group: "Gardırobun", label: v.name, img: v.rec.resim || favicon(p.url), sub: v.price != null ? fmtTL(v.price) : "", run: () => { show("urunler"); openDetail(p.url); } });
     }
   }
   for (const g of STORE_GROUPS) for (const [name, url] of g.stores) {
@@ -904,13 +1145,41 @@ function bind() {
     e.preventDefault();
     await submitAdd();
   });
-  $("#products").onclick = (e) => {
+  $("#products").onclick = async (e) => {
     if (e.target.closest("a")) return; // ürün adı / görseli: mağaza sayfası yeni sekmede açılır
+    const k = e.target.closest("[data-kombin]");
+    if (k) { openKombin(k.dataset.kombin); return; }
+    const del = e.target.closest("[data-del-manual]");
+    if (del) {
+      if (!confirm("Bu parça gardıroptan çıkarılsın mı?")) return;
+      await guarded(async () => {
+        must(await sb.from("wardrobe_items").delete().eq("id", Number(del.dataset.delManual)));
+        await refresh(false);
+        toast("Gardıroptan çıkarıldı.");
+      });
+      return;
+    }
     const card = e.target.closest(".product");
-    if (card) openDetail(card.dataset.url);
+    if (card?.dataset.url) openDetail(card.dataset.url);
   };
+  $("#add-switch").onclick = () => openAdd({ mode: "elle", url: cleanUrl($("#add-url").value), name: $("#add-name").value.trim() });
+  $("#kombin-base").onclick = (e) => {
+    const b = e.target.closest("[data-base]");
+    if (!b) return;
+    state.kombinBase = b.dataset.base;
+    state.kombinShuffle = 0;
+    renderKombin();
+  };
+  $("#kombin-shuffle").onclick = () => { state.kombinShuffle++; renderKombin(); };
+  $("#kombins").onclick = (e) => {
+    const d = e.target.closest("[data-draw]");
+    if (d) { drawOutfit(Number(d.dataset.draw)); return; }
+    if (e.target.closest("[data-open-add-k]")) { show("urunler"); openAdd(); return; }
+    if (e.target.closest("[data-ask-gender]")) askGender();
+  };
+  $$("[data-gender]").forEach((b) => (b.onclick = () => setGender(b.dataset.gender)));
   $("#products").onkeydown = (e) => {
-    const card = e.target.classList?.contains("product") ? e.target : null;
+    const card = e.target.classList?.contains("product") && e.target.dataset.url ? e.target : null;
     if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDetail(card.dataset.url); }
   };
   $("#coupons").onclick = async (e) => {
@@ -1005,7 +1274,7 @@ function bind() {
     if (typing || e.metaKey || e.ctrlKey || e.altKey || !state.user) return;
     if (e.key === "/") { e.preventDefault(); show("urunler"); $("#search").focus(); }
     else if (e.key.toLowerCase() === "n") { e.preventDefault(); openAdd(); }
-    else if (["1", "2", "3", "4"].includes(e.key)) show(TABS[Number(e.key) - 1]);
+    else if (["1", "2", "3", "4", "5"].includes(e.key)) show(TABS[Number(e.key) - 1]);
   });
 }
 
@@ -1016,7 +1285,8 @@ async function enterApp(user) {
   showApp();
   try {
     await refresh();
-    if (share) { openAdd(share); share = null; }
+    if (!state.profile?.gender) askGender();
+    else if (share) { openAdd(share); share = null; }
     backfillLooks();
   } catch (e) {
     toast(errorText(e), 6000);

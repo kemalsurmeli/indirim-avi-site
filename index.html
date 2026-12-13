@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>İndirim Avı · Fiyatı düşünce ilk sen duy</title>
-  <meta name="description" content="IKEA, Gratis, U.S. Polo Assn. ve daha birçok mağazada ürün fiyatlarını takip et. Fiyat düşünce ve yeni kupon çıkınca Telegram'dan anında haber al. Ücretsiz.">
+  <title>İndirim Avı · Gardırobuna yakışan kombini bul</title>
+  <meta name="description" content="Beğendiğin giysiyi gardırobuna ekle, Zara, Mavi, Massimo Dutti ve diğer giyim mağazalarından ona yakışan kombinleri fiyatlarıyla gör. Kombini yapay zekayla mankende gör, fiyatı düşünce Telegram'dan haber al. Ücretsiz.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="İndirim Avı · Fiyatı düşünce ilk sen duy">
-  <meta property="og:description" content="Ürün fiyatlarını takip et, fiyat düşünce ve yeni kupon çıkınca Telegram'dan anında haber al. Ücretsiz.">
+  <meta property="og:title" content="İndirim Avı · Gardırobuna yakışan kombini bul">
+  <meta property="og:description" content="Gardırobunu oluştur, giyim mağazalarından fiyatlı kombin önerileri al, kombini yapay zekayla mankende gör. Ücretsiz.">
   <meta property="og:image" content="https://kemalsurmeli.github.io/indirim-avi-site/icons/icon-512.png">
   <meta property="og:locale" content="tr_TR">
   <link rel="canonical" href="https://kemalsurmeli.github.io/indirim-avi-site/">
@@ -22,10 +22,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="İndirim Avı">
-  <link rel="stylesheet" href="style.css?v=14">
-  <link rel="stylesheet" href="landing.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="landing.css?v=15">
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=15"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -68,11 +68,13 @@
   <nav class="tabs" role="tablist" aria-label="Bölümler">
     <span class="tab-indicator" aria-hidden="true"></span>
     <button role="tab" data-tab="urunler" aria-selected="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Ürünler</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a2 2 0 0 1 1 3.7L12 8.5V10l8.5 6.3A1.5 1.5 0 0 1 19.6 19H4.4a1.5 1.5 0 0 1-.9-2.7L12 10"/></svg>Gardırop</button>
+    <button role="tab" data-tab="kombin" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Kombin</button>
     <button role="tab" data-tab="magazalar" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5"/></svg>Mağazalar</button>
     <button role="tab" data-tab="kuponlar" aria-selected="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z M10 5v14"/></svg>Kuponlar</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z M10 5v14"/></svg>Kampanya</button>
     <button role="tab" data-tab="ayarlar" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M4.9 19.1l2.1-2.1m10-10 2.1-2.1"/></svg>Ayarlar</button>
   </nav>
@@ -147,9 +149,9 @@
       <!-- Hero -->
       <section class="l-hero" id="top">
         <div class="l-hero-copy">
-          <a class="l-pill sr" href="#yenilikler"><span class="l-pill-tag">Yeni</span> Kontrol et düğmesi ve ürün görselleri <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-          <h1 class="sr" style="--d:1">Fiyatı düşünce<br><span class="grad-text">ilk sen duy.</span></h1>
-          <p class="l-lead sr" style="--d:2">IKEA, Gratis, U.S. Polo Assn. ve daha birçok mağazada istediğin ürünü takip et. Fiyat düşünce ya da yeni kupon çıkınca İndirim Avı sana anında Telegram'dan haber versin.</p>
+          <a class="l-pill sr" href="#yenilikler"><span class="l-pill-tag">Yeni</span> Kombin asistanı ve manken görseli <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+          <h1 class="sr" style="--d:1">Gardırobuna yakışan<br><span class="grad-text">kombini bul.</span></h1>
+          <p class="l-lead sr" style="--d:2">Beğendiğin bir giysiyi ekle, Zara, Mavi, Massimo Dutti ve diğer giyim mağazalarından ona yakışan kombinleri fiyatlarıyla önereyim. Kombini yapay zekayla mankende gör, parçaların fiyatı düşünce Telegram'dan haber al.</p>
           <div class="l-cta sr" style="--d:3">
             <button type="button" class="btn btn-primary btn-xl" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
             <a class="btn btn-glass btn-xl" href="#nasil"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span> Nasıl çalışır?</a>
@@ -167,7 +169,8 @@
             <div class="l-app">
               <aside class="l-app-side" aria-hidden="true">
                 <div class="l-app-brand"><img src="icons/icon-192.png" alt="" width="22" height="22"> İndirim Avı</div>
-                <span class="on"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Ürünler</span>
+                <span class="on"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Gardırop</span>
+                <span><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/></svg>Kombin</span>
                 <span><svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z"/></svg>Mağazalar</span>
                 <span><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/></svg>Kuponlar</span>
                 <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Ayarlar</span>
@@ -177,16 +180,16 @@
                   <div class="l-app-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Ürün ya da mağaza ara…</div>
                   <span class="l-app-bell"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><i></i></span>
                 </div>
-                <div class="l-app-hello"><b>Merhaba 👋</b><small>Bugün 3 ürününde fiyat düştü.</small></div>
+                <div class="l-app-hello"><b>Merhaba 👋</b><small>Krem keten gömleğine 3 yeni kombin var.</small></div>
                 <div class="l-stats">
-                  <div class="l-stat s-violet"><small>Takipte</small><b data-count="12">12</b><em>+2 bu hafta</em></div>
+                  <div class="l-stat s-violet"><small>Gardıropta</small><b data-count="12">12</b><em>+2 bu hafta</em></div>
                   <div class="l-stat s-green"><small>Fiyatı düşen</small><b data-count="5">5</b><em>↓ %18 ort.</em></div>
-                  <div class="l-stat s-blue"><small>Kupon</small><b data-count="3">3</b><em>yeni</em></div>
+                  <div class="l-stat s-blue"><small>Kombin</small><b data-count="9">9</b><em>hazır</em></div>
                   <div class="l-stat s-fuchsia"><small>Kazancın</small><b data-count="1240" data-prefix="₺">₺1.240</b><em>↑ bu ay</em></div>
                 </div>
                 <div class="l-panels">
                   <div class="l-chart">
-                    <div class="l-chart-head"><b>Kablosuz kulaklık</b><span class="l-badge-down">↓ %27</span></div>
+                    <div class="l-chart-head"><b>Krem keten gömlek</b><span class="l-badge-down">↓ %27</span></div>
                     <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="l-chart-svg">
                       <defs>
                         <linearGradient id="lc-line" x1="0" x2="1"><stop offset="0" stop-color="#287BFF"/><stop offset=".55" stop-color="#8B35FF"/><stop offset="1" stop-color="#E52BFF"/></linearGradient>
@@ -212,7 +215,7 @@
           </div>
           <div class="l-toast-demo" aria-hidden="true">
             <span class="tg"><svg viewBox="0 0 24 24"><path d="M21.5 4.5 2.9 11.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span>
-            <span><b>📉 İNDİRİM: Kablosuz kulaklık</b><small>1.299,00 TL → 949,00 TL (-26.9%)</small></span>
+            <span><b>📉 İNDİRİM: Krem keten gömlek</b><small>1.299,00 TL → 949,00 TL (-26.9%)</small></span>
           </div>
           <div class="l-coupon-demo" aria-hidden="true"><small>Yeni kupon</small><b>KIS50</b></div>
           <p class="l-sample">Örnek görünüm</p>
@@ -221,7 +224,7 @@
 
       <!-- Mağaza şeridi -->
       <section class="l-stores" aria-label="Hazır listedeki mağazalardan bazıları">
-        <p>Hazır listedeki mağazalardan bazıları, istediğin siteyi de ekleyebilirsin</p>
+        <p>Kombin önerilerinde kullanılan giyim mağazalarından bazıları</p>
         <div class="l-marquee"><div class="l-marquee-track" id="l-marquee"></div></div>
       </section>
 
@@ -229,29 +232,29 @@
       <section class="l-section" id="ozellikler">
         <div class="l-head sr">
           <span class="l-kicker">Özellikler</span>
-          <h2>Akıllı alışverişin <span class="grad-text">dört süper gücü</span></h2>
-          <p>Fiyatları senin yerine takip eder, önemli olanı tek bir mesajla söyler.</p>
+          <h2>Stil asistanının <span class="grad-text">dört süper gücü</span></h2>
+          <p>Gardırobunu tanır, kombin önerir, fiyatları senin yerine takip eder.</p>
         </div>
         <div class="l-features">
           <article class="l-feature f-violet sr" data-tilt style="--d:0">
             <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
-            <h3>Fiyat takibi</h3>
-            <p>Ürün linkini ekle, gerisini bize bırak. Fiyat her değiştiğinde geçmişiyle birlikte kaydedilir.</p>
+            <h3>Kombin önerisi</h3>
+            <p>Bir parça seç, renk uyumuna göre günlük, şık ve sokak stilinde üç kombin hazırlansın.</p>
           </article>
           <article class="l-feature f-blue sr" data-tilt style="--d:1">
             <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.9 11.7c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5z"/></svg></span>
-            <h3>Anında bildirim</h3>
-            <p>İndirim, zam ya da tekrar stokta. Hepsi Telegram'a, telefonunun bildirimine düşer.</p>
+            <h3>Fiyatlarıyla, linkleriyle</h3>
+            <p>Her parçanın fiyatı ve toplam tutar görünür. Önerilen parçaya tek dokunuşla mağazada bakarsın.</p>
           </article>
           <article class="l-feature f-fuchsia sr" data-tilt style="--d:2">
             <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M10 5v14" stroke-dasharray="2 3"/></svg></span>
-            <h3>Kupon avcısı</h3>
-            <p>Kampanya sayfalarında yeni bir kupon kodu görünce haber verir, koda dokununca kopyalanır.</p>
+            <h3>Mankende gör</h3>
+            <p>Ücretsiz yapay zeka, kombini parçaların rengine, kumaşına ve kesimine göre mankende çizer.</p>
           </article>
           <article class="l-feature f-green sr" data-tilt style="--d:3">
             <span class="l-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></span>
-            <h3>Hedef fiyat</h3>
-            <p>"Bu fiyata inerse alırım" de. Fiyat hedefinin altına indiği an sana söyleriz.</p>
+            <h3>Fiyatı düşünce haber</h3>
+            <p>Gardırobundaki parçanın fiyatı düşünce ya da hedef fiyatına inince Telegram'a mesaj gelir.</p>
           </article>
         </div>
       </section>
@@ -289,8 +292,8 @@
           </article>
           <article class="l-tile sr" data-tilt style="--d:1">
             <span class="l-chip">Otomatik</span>
-            <h3>Ürün görseli ve ismi kendiliğinden</h3>
-            <p>Linki yapıştırman yeterli. Ürünün adı, fotoğrafı ve fiyatı sayfadan okunur.</p>
+            <h3>Türü ve rengi kendiliğinden</h3>
+            <p>Linki yapıştırman yeterli. Adı, fotoğrafı ve fiyatı okunur; üst mü alt mı, hangi renk, kendiliğinden tanınır.</p>
           </article>
           <article class="l-tile sr" data-tilt style="--d:2">
             <span class="l-chip">Uygulama</span>
@@ -313,13 +316,13 @@
       <section class="l-section" id="nasil">
         <div class="l-head sr">
           <span class="l-kicker">Nasıl çalışır?</span>
-          <h2>Üç adımda <span class="grad-text">avlanmaya başla</span></h2>
+          <h2>Üç adımda <span class="grad-text">kombinini kur</span></h2>
           <p>Kayıt formu yok, şifre yok. Bir dakikadan kısa sürer.</p>
         </div>
         <ol class="l-steps">
           <li class="sr" style="--d:0"><span class="l-step-n">1</span><h3>Telegram ile giriş yap</h3><p>Düğmeye bas, Telegram'da Başlat'a dokun. Hesabın hazır.</p></li>
-          <li class="sr" style="--d:1"><span class="l-step-n">2</span><h3>Ürün linkini ekle</h3><p>İstediğin mağazadan linki yapıştır ya da Paylaş menüsünden gönder.</p></li>
-          <li class="sr" style="--d:2"><span class="l-step-n">3</span><h3>Fiyat düşünce haber al</h3><p>Fiyatlar 3 saatte bir kendiliğinden kontrol edilir, değişince mesaj gelir.</p></li>
+          <li class="sr" style="--d:1"><span class="l-step-n">2</span><h3>Gardırobunu oluştur</h3><p>Kadın ya da erkek seç, beğendiğin giysilerin linkini ekle ya da adını yaz.</p></li>
+          <li class="sr" style="--d:2"><span class="l-step-n">3</span><h3>Kombinini gör</h3><p>Parçana yakışan kombinleri fiyatlarıyla incele, mankende gör, mağazaya git.</p></li>
         </ol>
       </section>
 
@@ -332,9 +335,9 @@
         </div>
         <div class="l-uses">
           <article class="l-use sr" data-tilt style="--d:0">
-            <span class="l-use-tag">📚 Kitapsever</span>
-            <h3>Okuma listen indirime girsin</h3>
-            <div class="l-msg"><b>📉 İNDİRİM: Kürk Mantolu Madonna</b><span>120,00 TL → 84,00 TL (-30.0%)</span><small>dr.com.tr</small></div>
+            <span class="l-use-tag">👔 Ofis</span>
+            <h3>Yeni gömleğine şık bir kombin</h3>
+            <div class="l-msg"><b>✨ Şık: Açık mavi oxford gömlek</b><span>+ Gri kumaş pantolon, kahverengi deri loafer</span><small>massimodutti.com</small></div>
           </article>
           <article class="l-use sr" data-tilt style="--d:1">
             <span class="l-use-tag">👗 Moda</span>
@@ -342,14 +345,14 @@
             <div class="l-msg"><b>🎟️ Yeni kampanya: Zara</b><span>Seçili ürünlerde %50'ye varan indirim</span><small>zara.com</small></div>
           </article>
           <article class="l-use sr" data-tilt style="--d:2">
-            <span class="l-use-tag">🎧 Teknoloji</span>
-            <h3>Hedef fiyatına inince al</h3>
-            <div class="l-msg"><b>🎯 Hedef fiyatın (1.000 TL) altına indi!</b><span>1.299,90 TL → 949,90 TL</span><small>trendyol.com</small></div>
+            <span class="l-use-tag">👟 Sokak</span>
+            <h3>Sneaker'ına uyan parçalar</h3>
+            <div class="l-msg"><b>✨ Sokak: Beyaz sneaker</b><span>+ Haki kargo pantolon, siyah oversize tişört</span><small>bershka.com</small></div>
           </article>
           <article class="l-use sr" data-tilt style="--d:3">
-            <span class="l-use-tag">🛒 Market</span>
-            <h3>Stok bitince bekle, gelince koş</h3>
-            <div class="l-msg"><b>✅ Tekrar stokta: Çalışma lambası</b><span>499,00 TL</span><small>ikea.com.tr</small></div>
+            <span class="l-use-tag">🎯 Hedef fiyat</span>
+            <h3>Beğendiğin ceket ucuzlasın</h3>
+            <div class="l-msg"><b>🎯 Hedef fiyatın (1.500 TL) altına indi!</b><span>Bej trençkot: 1.999,90 TL → 1.399,90 TL</span><small>mavi.com</small></div>
           </article>
         </div>
       </section>
@@ -366,10 +369,11 @@
             <div class="l-price-top">
               <span class="l-chip">Herkes için</span>
               <div class="l-price-amount"><b>₺0</b><span>/ sonsuza dek</span></div>
-              <p>İndirim avına başlamak için ihtiyacın olan her şey.</p>
+              <p>Kombin kurmak ve indirim yakalamak için ihtiyacın olan her şey.</p>
             </div>
             <ul class="l-price-list">
-              <li>200 ürüne kadar fiyat takibi</li>
+              <li>Sınırsız kombin önerisi ve manken görseli</li>
+              <li>200 parçaya kadar fiyat takibi</li>
               <li>Kupon ve kampanya sayfası takibi</li>
               <li>3 saatte bir otomatik kontrol</li>
               <li>İstediğin an "Kontrol et"</li>
@@ -389,7 +393,9 @@
         </div>
         <div class="l-faq sr">
           <details><summary>Gerçekten ücretsiz mi?</summary><p>Evet. İndirim Avı'nı kullanmak için ödeme yapmazsın, kart bilgisi de istemeyiz.</p></details>
-          <details><summary>Hangi mağazalarda çalışıyor?</summary><p>Ürün sayfasında fiyatı açıkça gösteren mağazalarda çalışır; Mağazalar listesindekiler sunucumuzdan denendi. Hepsiburada, Amazon, n11, Çiçeksepeti, Teknosa gibi otomatik ziyaretleri engelleyen siteler desteklenmiyor. Bir sitenin fiyatı okunamazsa ürünü eklerken hemen söyleriz.</p></details>
+          <details><summary>Hangi mağazalarda çalışıyor?</summary><p>Sadece giyim ve ayakkabı mağazaları. Zara, Mavi, LC Waikiki, Massimo Dutti gibi ürün sayfasında fiyatı açıkça gösteren sitelerde ad, fotoğraf ve fiyat kendiliğinden okunur. H&amp;M, Koton, DeFacto, Nike, adidas gibi otomatik ziyaretleri engelleyen sitelerdeki parçaları gardırobuna elle ekleyebilirsin; bu sitelerde fiyat takibi yapılmaz ama kombin önerilerinde mağaza linki olarak çıkarlar.</p></details>
+          <details><summary>Manken görselleri gerçek ürünün fotoğrafı mı?</summary><p>Hayır. Görseli ücretsiz bir yapay zeka, parçaların adından ve sayfasından okunan renk, kumaş, kesim, desen ve yaka bilgisine göre çizer. Gerçeğe yakındır ama birebir aynı değildir; logo ve küçük ayrıntılar farklı olabilir. Mağaza fotoğraflarını mankene giydirmiyoruz, çünkü o fotoğrafların hakları mağazalara ait.</p></details>
+          <details><summary>Kombin önerilerindeki fiyatlar nereden geliyor?</summary><p>Gardırobundaki parçaların fiyatı ürün sayfasından okunur ya da senin girdiğin fiyattır. Önerilen yeni parçalar için mağazada arama linki verilir, fiyatı mağazada görürsün.</p></details>
           <details><summary>Fiyatlar ne sıklıkla kontrol ediliyor?</summary><p>Otomatik olarak 3 saatte bir. Beklemek istemezsen uygulamadaki "Kontrol et" düğmesiyle o an kontrol ettirebilirsin.</p></details>
           <details><summary>Neden Telegram?</summary><p>Telegram ücretsiz ve bildirimleri anında telefonuna ulaştırır. Giriş de Telegram ile yapıldığı için şifre ya da e-posta gerekmez.</p></details>
           <details><summary>Hangi bilgilerim saklanıyor?</summary><p>Sadece Telegram adın, sohbet numaran ve takip ettiğin linkler. Hesabını istediğin an Ayarlar'dan silebilirsin. Ayrıntılar <a href="gizlilik.html">Gizlilik ve KVKK</a> sayfasında.</p></details>
@@ -401,8 +407,8 @@
       <section class="l-section">
         <div class="l-final sr">
           <div class="l-final-glow" aria-hidden="true"></div>
-          <h2>Bir sonraki indirimi <span class="grad-text">kaçırma.</span></h2>
-          <p>Bir dakikada başla. İlk bildirimin, fiyat düştüğü an gelsin.</p>
+          <h2>Bugün ne giysem <span class="grad-text">derdine son.</span></h2>
+          <p>Bir dakikada başla. İlk kombinin, ilk parçanı eklediğin an hazır.</p>
           <div class="l-cta">
             <button type="button" class="btn btn-primary btn-xl" data-login>Ücretsiz Başla <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
             <button type="button" class="btn btn-glass btn-xl" data-install>Telefona indir</button>
@@ -448,7 +454,7 @@
       <div class="toolbar">
         <div class="input-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="search" type="search" placeholder="Listende ara…" aria-label="Listende ara">
+          <input id="search" type="search" placeholder="Gardırobunda ara…" aria-label="Gardırobunda ara">
           <kbd class="hide-sm">/</kbd>
         </div>
         <select id="sort" aria-label="Sırala">
@@ -464,11 +470,25 @@
       </div>
       <div id="products" class="grid"></div>
       <div id="empty" class="empty" hidden>
-        <div class="empty-icon">🏷️</div>
-        <h2>Henüz ürün yok</h2>
-        <p>Bir ürün linki ekle, fiyatını senin yerine takip edelim.</p>
-        <button class="btn btn-primary" data-open-add>Ürün ekle</button>
+        <div class="empty-icon">👕</div>
+        <h2>Gardırobun boş</h2>
+        <p>Beğendiğin bir giysinin linkini ekle. Türünü ve rengini tanıyıp ona yakışan kombinleri önereyim, fiyatını da takip edeyim.</p>
+        <button class="btn btn-primary" data-open-add>Parça ekle</button>
       </div>
+    </section>
+
+    <!-- Kombinler -->
+    <section id="tab-kombin" class="panel" hidden>
+      <div class="section-head">
+        <div>
+          <h2>Kombinler</h2>
+          <p class="muted" id="kombin-sub">Gardırobundan bir parça seç, ona yakışan kombinleri diğer mağazalardan önereyim.</p>
+        </div>
+        <button class="btn btn-ghost" id="kombin-shuffle" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.6 4-3.5M13 9.5C14 7.6 15 7 17 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Başka öner</button>
+      </div>
+      <div id="kombin-base" class="base-picker" role="listbox" aria-label="Kombin yapılacak parça"></div>
+      <div id="kombins" class="kombin-grid"></div>
     </section>
 
     <!-- Mağazalar -->
@@ -508,7 +528,15 @@
       <div class="section-head"><div><h2>Ayarlar</h2><p class="muted">Bildirimlerini, uygulamayı ve hesabını yönet.</p></div></div>
       <div class="settings-grid">
         <div class="card">
-          <h2><span class="card-icon">🔔</span>Bildirimler</h2>
+          <h2><span class="card-icon">🧍</span>Kombin önerileri</h2>
+          <p class="muted">Öneriler ve manken görselleri bu seçime göre hazırlanır.</p>
+          <div class="seg" role="radiogroup" aria-label="Cinsiyet">
+            <button type="button" role="radio" data-gender="kadin" aria-checked="false">Kadın</button>
+            <button type="button" role="radio" data-gender="erkek" aria-checked="false">Erkek</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2><span class="card-icon">🔔</span>Fiyat bildirimleri</h2>
           <label class="switch-row"><span>Sadece indirimlerde haber ver</span><span class="switch"><input type="checkbox" id="only-drops" role="switch"><span></span></span></label>
           <label class="switch-row"><span>Şu yüzdeden küçük değişimleri bildirme</span>
             <span class="inline"><input type="number" id="min-pct" min="0" max="50" step="0.5" aria-label="En küçük değişim yüzdesi"> %</span></label>
@@ -540,27 +568,35 @@
     </section>
   </main>
 
-  <button class="fab" data-open-add aria-label="Ürün ekle" hidden>
+  <button class="fab" data-open-add aria-label="Parça ekle" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-    <span>Ürün ekle</span> <kbd>N</kbd>
+    <span>Parça ekle</span> <kbd>N</kbd>
   </button>
 
   <!-- Ürün ekle -->
   <dialog id="add-dialog" class="sheet">
     <div class="sheet-handle" aria-hidden="true"></div>
     <form method="dialog" id="add-form">
-      <h2 id="add-title">Ürün ekle</h2>
-      <label>Ürün linki
-        <input id="add-url" type="url" inputmode="url" placeholder="https://www.trendyol.com/..." required>
+      <h2 id="add-title">Parça ekle</h2>
+      <p class="muted" id="add-note" hidden></p>
+      <label id="add-url-wrap"><span id="add-url-label">Ürün linki</span>
+        <input id="add-url" type="url" inputmode="url" placeholder="https://www.zara.com/tr/..." required>
       </label>
       <p class="site-chip" id="add-site" hidden></p>
-      <label>Kısa ad <span class="muted">(isteğe bağlı)</span>
-        <input id="add-name" type="text" placeholder="Örn. Kulaklık">
+      <label><span id="add-name-label">Kısa ad <span class="muted">(isteğe bağlı)</span></span>
+        <input id="add-name" type="text" maxlength="120" placeholder="Örn. Krem keten gömlek">
       </label>
+      <div id="add-manual" class="grid-2" hidden>
+        <label>Mağaza <span class="muted">(isteğe bağlı)</span><input id="add-store" type="text" maxlength="60" placeholder="Örn. H&amp;M"></label>
+        <label>Fiyat <span class="muted">(isteğe bağlı)</span><input id="add-price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Örn. 899"></label>
+        <label>Türü<select id="add-cat"></select></label>
+        <label>Rengi<select id="add-color"></select></label>
+      </div>
       <label id="add-target-wrap">Hedef fiyat <span class="muted">(bunun altına inince ayrıca haber ver)</span>
         <input id="add-target" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Örn. 499">
       </label>
       <p id="add-error" class="error" hidden></p>
+      <button type="button" class="linkish" id="add-switch">Linki okunmuyor mu? Elle ekle</button>
       <div class="row end">
         <button class="btn btn-ghost" value="cancel" formnovalidate>Vazgeç</button>
         <button class="btn btn-primary" id="add-submit" value="ok">Takibe al</button>
@@ -582,6 +618,19 @@
     </div>
     <div id="cmdk-list" class="cmdk-list" role="listbox"></div>
     <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> gez</span><span><kbd>↵</kbd> seç</span><span><kbd>esc</kbd> kapat</span></div>
+  </dialog>
+
+  <!-- Cinsiyet seçimi -->
+  <dialog id="gender-dialog" class="sheet gender-sheet" aria-labelledby="gender-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div>
+    <h2 id="gender-title">Kombinleri kimin için hazırlayayım?</h2>
+    <p class="muted">Öneriler ve manken görselleri buna göre seçilir. Sonra Ayarlar'dan değiştirebilirsin.</p>
+    <div class="gender-pick">
+      <button type="button" class="gender-card" data-gender="kadin"><span aria-hidden="true">👗</span>Kadın</button>
+      <button type="button" class="gender-card" data-gender="erkek"><span aria-hidden="true">👔</span>Erkek</button>
+    </div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
